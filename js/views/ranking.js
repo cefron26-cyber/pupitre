@@ -34,6 +34,8 @@ export async function ranking(root, { user, query }) {
   const arriba = filas.filter(f => f.xp > yo.xp).at(-1);
 
   // Medalla SVG de color para los tres primeros puestos (antes emojis).
+  // Todos en 0 XP (inicio de semana): no hay puestos que mostrar; se invita a ser el primero (revisión UX 2026-11-28).
+  const nadie = filas.every(f => !f.xp);
   const medalla = p => p <= 3 ? `<span class="rk-medalla">${insignia(['oro', 'plata', 'bronce'][p - 1], 34)}</span>` : p;
   const podio = filas.slice(0, 3);
   podio.forEach((f, i) => { f.i = i; });
@@ -44,15 +46,15 @@ export async function ranking(root, { user, query }) {
         <a role="tab" href="#/s/ranking" class="seg-btn ${periodo === 'semana' ? 'active' : ''}" aria-selected="${periodo === 'semana'}">Semana</a>
         <a role="tab" href="#/s/ranking?p=total" class="seg-btn ${periodo === 'total' ? 'active' : ''}" aria-selected="${periodo === 'total'}">Siempre</a></div></div>
     <div class="rk-yo card">
-      <span class="rk-yo-pos">${medalla(yo.pos)}</span>
-      <div class="grow"><b>${filas.some(f => f !== yo && f.pos === yo.pos) ? `Empatado en el puesto ${yo.pos}` : `Vas de ${yo.pos}.° de ${filas.length}`}</b>
-        <div class="small muted">${arriba ? `${arriba.xp - yo.xp + 1} puntos más y pasas a ${esc(arriba.nombre)}` : yo.xp ? 'Sigue así' : 'Haz una actividad y arranca de primero'}</div></div>
+      <span class="rk-yo-pos">${nadie ? '<span class="rk-bandera" aria-hidden="true">🏁</span>' : medalla(yo.pos)}</span>
+      <div class="grow"><b>${nadie ? '¡Nadie tiene puntos todavía!' : filas.some(f => f !== yo && f.pos === yo.pos) ? `Empatado en el puesto ${yo.pos}` : `Vas de ${yo.pos}.° de ${filas.length}`}</b>
+        <div class="small muted">${nadie ? 'Sé el primero en ganar puntos' : arriba ? `${arriba.xp - yo.xp + 1} puntos más y pasas a ${esc(arriba.nombre)}` : yo.xp ? 'Sigue así' : 'Haz una actividad y arranca de primero'}</div></div>
       <a class="btn sm" href="#/s/tasks">Practicar</a></div>
     ${filas.filter(f => f.xp > 0).length < 3 ? '' : `<ol class="rk-podio" aria-label="Primeros puestos">${orden.map(f => `<li class="rk-i${f.i} ${f.id === user.id ? 'yo' : ''}">
       <span class="rk-ava">${cebolloMini(f.ropa, 64)}</span><b>${esc(f.nombre)}</b>
       <span class="rk-xp">${f.xp} XP</span><span class="rk-base"><span>${medalla(f.pos)}</span></span></li>`).join('')}</ol>`}
     <ol class="rk-lista card">${filas.map(f => `<li class="${f.id === user.id ? 'yo' : ''}">
-      <span class="rk-pos">${f.pos}</span><span class="rk-ava">${cebolloMini(f.ropa, 40)}</span>
+      <span class="rk-pos">${nadie ? '–' : f.pos}</span><span class="rk-ava">${cebolloMini(f.ropa, 40)}</span>
       <span class="grow"><b>${esc(f.nombre)}</b><span class="small muted">Nivel ${f.nivel}</span></span>
       <span class="rk-insignia" title="Rango ${f.rango.name}">${insignia(f.rango.id, 32)}<span class="sr-only">Rango ${f.rango.name}</span></span>
       <b class="rk-xp">${f.xp} XP</b></li>`).join('')}</ol>
