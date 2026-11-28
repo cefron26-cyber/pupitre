@@ -607,3 +607,50 @@
 :root[data-modo="juego"] dialog:not(.chest-dialog) .btn.ghost{background:var(--hd-chip); color:var(--ink);
   box-shadow:inset 0 -4px 0 var(--px-borde), inset 0 3px 0 var(--px-luz)}
 :root[data-modo="juego"] dialog:not(.chest-dialog) .btn.danger{background:#c8323e; color:#fff; box-shadow:inset 0 -4px 0 #8f1c26, inset 0 3px 0 #e2626c}
+
+/* ---------- Revisión UX 2026-11-28 (capturas del celular) ----------
+   Colección: se toca toda la casilla para usar la prenda; "Usar" pasa a ser una etiqueta pequeña.
+   La prenda en uso lleva borde verde y un ✓ en la esquina. */
+.reward-tile{position:relative}
+.reward-tile .rt-hit{position:absolute; inset:0; z-index:2; width:100%; height:100%; margin:0; padding:0; border:0; background:transparent; cursor:pointer}
+.reward-tile .rt-hit:focus-visible{outline:3px solid var(--accent); outline-offset:-3px}
+.reward-tile:has(.rt-hit){transition:transform .12s}
+.reward-tile:has(.rt-hit:active){transform:translateY(2px) scale(.98)}
+@media (hover:hover){ .reward-tile:has(.rt-hit:hover){transform:translateY(-2px)} }
+.rt-usar{font-size:13px; font-weight:800; color:var(--accent); min-height:26px; display:grid; place-items:center; padding:0 12px;
+  border-radius:999px; background:var(--accent-soft)}
+.rt-check{position:absolute; top:8px; right:8px; z-index:1; width:26px; height:26px; display:grid; place-items:center; border-radius:50%;
+  background:var(--success); color:#fff}
+.rt-check svg{width:16px; height:16px}
+.reward-tile.usando{border-color:var(--success); box-shadow:0 0 0 3px var(--success)}
+:root[data-modo="juego"] .reward-tile .rt-usar{border-radius:0; clip-path:var(--px-step); background:var(--hd-chip); color:#1f3a68; min-height:26px}
+:root[data-modo="juego"] .reward-tile.usando{background:#e9fbef;
+  box-shadow:inset 0 0 0 4px #22a35a, inset 0 6px 0 var(--px-luz), inset 0 -7px 0 #bfe9cf}
+:root[data-modo="juego"] .reward-tile .rt-check{border-radius:0; clip-path:var(--px-step); background:#22a35a; top:10px; right:10px}
+:root[data-modo="juego"] .reward-tile .rt-using{color:#157a40; background:transparent; box-shadow:none}
+
+/* Próxima misión: el botón va dentro de la columna del texto (no como franja suelta debajo de la tarjeta). */
+.next-card .next-go{margin-top:10px; min-height:44px}
+@media (max-width:560px){ .next-card{flex-wrap:nowrap; align-items:flex-start} .next-card .next-go{display:flex; width:100%; min-width:0} }
+
+/* Listas de misiones más compactas en el celular: caben más sin tanto scroll. */
+@media (max-width:560px){
+  .list > .item{padding:10px 12px; gap:12px}
+  .list > .item .type-icon,.list > .item .type-icon.art{width:44px; height:44px; flex:0 0 44px}
+  .list > .item .title{font-size:15px; line-height:1.25}
+  .list > .item .meta{font-size:13px}
+  :root[data-modo="juego"] .list > .item .meta{font-size:13px}
+  :root[data-modo="juego"] .list{gap:8px}
+  .list > .item > .btn.ir{width:40px; min-width:40px; min-height:40px}
+}
+
+/* Retos que aún no se pueden jugar: candado en la esquina del icono; el requisito sale una vez arriba y al tocar. */
+.reto-ico{position:relative}
+.reto-candado{position:absolute; right:-6px; bottom:-6px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:var(--ink); color:#fff}
+.reto-candado svg{width:14px; height:14px}
+:root[data-modo="juego"] .reto-candado{border-radius:0; clip-path:var(--px-step)}
+.reto.espera{cursor:pointer}
+.reto.espera .reto-ico > svg{opacity:.55}
+.retos-aviso{display:flex; align-items:center; gap:10px; margin:0 0 var(--sp-3); padding:10px 14px; border-radius:14px; background:#fff4cf; color:#6b4300; font-weight:700; font-size:15px}
+:root[data-modo="juego"] .retos-aviso{border-radius:0; clip-path:var(--px-step); box-shadow:inset 0 0 0 3px #c98a00, inset 0 -5px 0 #f3dc9a}
+.rk-bandera{font-size:30px}

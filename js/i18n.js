@@ -32,7 +32,7 @@ const EXACT = {
   'Contrarreloj': 'Beat the clock', 'Sin errores': 'No mistakes', 'Mezcla': 'Mix', 'Maratón': 'Marathon', 'Jugar': 'Play',
   'Gánale al reloj con 60 % o más.': 'Beat the clock with 60% or more.', '8 seguidas sin fallar. Un error y se acaba.': '8 in a row. One mistake and it’s over.',
   '10 preguntas revueltas. Saca 80 % o más.': '10 mixed questions. Get 80% or more.', 'Una unidad entera de corrido. Saca 80 % o más.': 'A whole unit in one go. Get 80% or more.',
-  'Primero termina una actividad.': 'Finish an activity first.', 'Primero termina una unidad.': 'Finish a unit first.',
+  'Primero termina una actividad.': 'Finish an activity first.', 'Termina una actividad para jugar los retos.': 'Finish an activity to play the challenges.', '¡Nadie tiene puntos todavía!': 'No one has points yet!', 'Sé el primero en ganar puntos': 'Be the first to earn points', 'Primero termina una unidad.': 'Finish a unit first.',
   'Hoy ya ganaste sus puntos': 'You already got its points today', 'Próximos': 'Coming up', 'Retos de tu docente': 'Your teacher’s challenges',
   'Tenis veloces': 'Speed sneakers', 'Volcán': 'Volcano', 'Corona dorada': 'Gold crown',
   // Clasificación
@@ -120,7 +120,7 @@ const PATTERNS = [
   [/^Pregunta (\d+) de (\d+)$/, 'Question $1 of $2'],
   [/^La respuesta era: (.+)$/, 'The answer was: $1'], [/^(\d+) juegos de inglés$/, '$1 English games'], [/^Jugar →$/, 'Play →'],
   [/^(\d)° y (\d)°$/, 'Grades $1 & $2'], [/^(\d)°$/, 'Grade $1'],
-  [/^Continuar: (.+)$/, 'Continue: $1'], [/^Intento (\d+) de (\d+)$/, 'Try $1 of $2'], [/^(\d+) de (\d+)$/, '$1 of $2'],
+  [/^Usar (.+)$/, (m, r) => `Use ${EXACT[r] || r}`], [/^Continuar: (.+)$/, 'Continue: $1'], [/^Intento (\d+) de (\d+)$/, 'Try $1 of $2'], [/^(\d+) de (\d+)$/, '$1 of $2'],
   [/^Nuevos en (.+)$/, 'New ones in $1'], [/^Supera el reto (.+)$/, (m, r) => `Beat the ${EXACT[r] || r} challenge`], [/^(.+), actividad (\d+) de (\d+)$/, '$1, activity $2 of $3'], [/^Revisar respuestas$/, 'Check answers'], [/^(\d+) de (\d+) bien$/, '$1 of $2 right'],
   [/^(?:Frase|Oración) (\d+) de (\d+)$/, 'Sentence $1 of $2'], [/^Escribe la palabra que falta$/, 'Write the missing word'],
   [/^Arrastra las palabras hasta ordenar la oración$/, 'Drag the words into the right order'],

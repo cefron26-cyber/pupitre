@@ -2,7 +2,7 @@
 // y, la primera vez que se superan, un premio exclusivo de la colección.
 // Dos clases: automáticos (RETOS en logic.js, armados con lo que ya terminó) y los que el docente marca (activity.challengeLevel).
 import { assignments, activities, units, attempts, xp, events, users, userRewards, courses } from '../storage.js';
-import { esc, el, $, icons, fmtDuration } from '../ui.js';
+import { esc, el, $, icons, fmtDuration, toast } from '../ui.js';
 import { templates } from '../templates/index.js';
 import { mountPlayer } from '../player.js';
 import { getLang } from '../i18n.js';
@@ -56,14 +56,15 @@ export async function retosList(root, { user }) {
     const picker = !open || !need ? '' : r.id === 'reloj'
       ? `<select class="reto-src" aria-label="Actividad para el contrarreloj">${fin.acts.map(x => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select>`
       : r.id === 'maraton' ? `<select class="reto-src" aria-label="Unidad para la maratón">${fin.unitsDone.map(u => `<option value="${u.a.id}">${esc(u.unit.title)}</option>`).join('')}</select>` : '';
-    return `<li class="reto ${open ? 'open' : 'locked'}" data-id="${r.id}">
-      <div class="reto-ico" aria-hidden="true">${open ? icons[r.icon] : icons.lock}</div>
+    // Abierto pero sin con qué jugar: candado en la esquina; el requisito se explica una sola vez arriba o al tocar.
+    const espera = open && !need;
+    return `<li class="reto ${open ? 'open' : 'locked'}${espera ? ' espera' : ''}" data-id="${r.id}"${espera ? ` data-falta="${r.id === 'maraton' ? 'Primero termina una unidad.' : 'Primero termina una actividad.'}" tabindex="0" role="button"` : ''}>
+      <div class="reto-ico" aria-hidden="true">${open ? icons[r.icon] : icons.lock}${espera ? `<span class="reto-candado">${icons.lock}</span>` : ''}</div>
       <div class="reto-txt"><div class="reto-top"><b>${esc(r.name)}</b><span class="badge ${open ? 'done' : 'todo'}">Nivel ${r.level}</span></div>
         <p class="small">${esc(r.desc)}</p>
         ${open ? (b || xpToday(r.id) ? `<p class="small muted">${b ? `Tu récord: <b>${b.score}/${b.maxScore}</b>` : ''}${b && xpToday(r.id) ? ' · ' : ''}${xpToday(r.id) ? 'Hoy ya ganaste sus puntos' : ''}</p>` : '')
           : `<p class="small muted">Se abre en el nivel ${r.level}</p>`}
-        ${open ? (need ? `<div class="row">${picker}<button class="btn sm" type="button" data-play>Jugar</button></div>`
-          : `<p class="small muted">${r.id === 'maraton' ? 'Primero termina una unidad.' : 'Primero termina una actividad.'}</p>`) : ''}
+        ${open && need ? `<div class="row">${picker}<button class="btn sm" type="button" data-play>Jugar</button></div>` : ''}
       </div>
       <div class="reto-prize ${ganado.has(prize.id) ? 'ganado' : 'por-ganar'}" title="Premio exclusivo">${rewardPreview(prize, 48)}<span class="small">${ganado.has(prize.id) ? '¡Ganado!' : esc(prize.name)}</span></div>
     </li>`;
@@ -80,13 +81,20 @@ export async function retosList(root, { user }) {
   };
 
   // Escalera: primero los abiertos, luego los bloqueados en una lista compacta. Las reglas, en el ⓘ.
+  // Sin ninguna actividad terminada no se puede jugar ningún reto: se dice una sola vez arriba.
+  const aviso = !fin.acts.length ? 'Termina una actividad para jugar los retos.' : '';
   const abiertos = RETOS.filter(r => DESBLOQUEADO || level >= r.level), cerrados = RETOS.filter(r => !DESBLOQUEADO && level < r.level);
   root.innerHTML = `<div class="page-head"><div><h1>Retos</h1>
       <p class="muted">Vas en el nivel ${level}</p></div>
       <details class="info-tip dark"><summary aria-label="Cómo funcionan los retos">i</summary><p>Los retos se abren al subir de nivel. No cuentan para la nota: dan ${RETO_XP} XP por acierto (una vez al día cada reto) y, si lo superas, un premio que no sale del cofre.</p></details></div>
+    ${aviso ? `<div class="retos-aviso" role="note"><span aria-hidden="true">${icons.lock}</span><span>${aviso}</span></div>` : ''}
     <ul class="retos">${abiertos.map(card).join('')}</ul>
     ${cerrados.length ? `<h2 class="task-group">Próximos</h2><ul class="retos-locked">${cerrados.map(r => `<li><span aria-hidden="true">${icons.lock}</span><span class="rl-txt"><b>${esc(r.name)}</b><span class="small">${esc(r.desc)}</span></span><span class="badge todo">Nivel ${r.level}</span><span class="rl-prize">${rewardPreview(byId(r.reward), 32)}<span class="small">${esc(byId(r.reward).name)}</span></span></li>`).join('')}</ul>` : ''}
     ${teacher.length ? `<h2 class="task-group">Retos de tu docente</h2><ul class="retos">${teacher.map(tcard).join('')}</ul>` : ''}`;
+  root.querySelectorAll('.reto.espera').forEach(li => {
+    li.onclick = () => toast(li.dataset.falta);
+    li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toast(li.dataset.falta); } };
+  });
   root.querySelectorAll('.reto.open [data-play]').forEach(b => {
     b.onclick = () => {
       const li = b.closest('.reto'), src = li.querySelector('.reto-src')?.value;
