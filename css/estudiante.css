@@ -590,7 +590,7 @@ html.cu-agarrando, html.cu-agarrando *{cursor:grabbing !important}
 .visitar-cebollo:hover,.visitar-cebollo.active{background:#e2e5ec}
 .visitar-cebollo:active{transform:translateY(2px)}
 .vc-ceb{position:relative; width:34px; height:34px; flex:none; display:grid; place-items:center}
-.vc-ceb img{position:relative; z-index:1; width:34px; height:34px; object-fit:contain; transform-origin:50% 85%;
+.vc-ceb > :is(img,.ceb-mini){position:relative; z-index:1; width:34px; height:34px; object-fit:contain; transform-origin:50% 85%;
   animation:vc-crecer 3.2s ease-in-out infinite}
 .vc-halo{position:absolute; inset:-6px; border-radius:50%; opacity:0;
   background:radial-gradient(circle, rgba(255,214,64,.95) 0 34%, rgba(255,190,20,.55) 50%, transparent 70%);
@@ -599,14 +599,14 @@ html.cu-agarrando, html.cu-agarrando *{cursor:grabbing !important}
   background:repeating-conic-gradient(rgba(255,200,40,.75) 0 10deg, transparent 10deg 30deg);
   -webkit-mask:radial-gradient(circle, transparent 40%, #000 42%, transparent 72%); mask:radial-gradient(circle, transparent 40%, #000 42%, transparent 72%);
   animation:vc-girar 6s linear infinite}
-.visitar-cebollo:hover .vc-ceb img,.visitar-cebollo:focus-visible .vc-ceb img{animation:none; transform:scale(1.4) translateY(-2px)}
+.visitar-cebollo:hover .vc-ceb > :is(img,.ceb-mini),.visitar-cebollo:focus-visible .vc-ceb > :is(img,.ceb-mini){animation:none; transform:scale(1.4) translateY(-2px)}
 .visitar-cebollo:hover .vc-halo,.visitar-cebollo:focus-visible .vc-halo{animation:none; opacity:1; transform:scale(1.25)}
-.vc-ceb img,.vc-halo{transition:transform .25s cubic-bezier(.3,1.6,.5,1), opacity .25s}
+.vc-ceb > :is(img,.ceb-mini),.vc-halo{transition:transform .25s cubic-bezier(.3,1.6,.5,1), opacity .25s}
 @keyframes vc-crecer{0%,55%,100%{transform:scale(1)} 70%{transform:scale(1.38) translateY(-2px)} 82%{transform:scale(1.28) translateY(-1px)}}
 @keyframes vc-halo{0%,52%,100%{opacity:0; transform:scale(.6)} 70%,84%{opacity:1; transform:scale(1.25)}}
 @keyframes vc-girar{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){ .vc-ceb img,.vc-halo,.vc-halo::before{animation:none} }
-[data-modo="serio"] .vc-ceb img,[data-modo="serio"] .vc-halo{animation-iteration-count:2}
+@media (prefers-reduced-motion:reduce){ .vc-ceb > :is(img,.ceb-mini),.vc-halo,.vc-halo::before{animation:none} }
+[data-modo="serio"] .vc-ceb > :is(img,.ceb-mini),[data-modo="serio"] .vc-halo{animation-iteration-count:2}
 [data-modo="juego"] .visitar-cebollo{background:#eef0f4; color:#3a4152; border:0; box-shadow:inset 0 -3px 0 #d5d9e2, 0 4px 0 #b4bac7}
 [data-modo="juego"] .visitar-cebollo:hover,[data-modo="juego"] .visitar-cebollo.active{background:#e2e5ec}
 [data-modo="juego"] .visitar-cebollo:active{transform:translateY(3px); box-shadow:inset 0 -3px 0 #d5d9e2, 0 1px 0 #b4bac7}
@@ -686,7 +686,7 @@ html.cu-agarrando, html.cu-agarrando *{cursor:grabbing !important}
   .vc-halo{inset:-1px}
   @keyframes vc-crecer{0%,55%,100%{transform:scale(1)} 70%{transform:scale(1.14)} 82%{transform:scale(1.08)}}
   @keyframes vc-halo{0%,52%,100%{opacity:0; transform:scale(.7)} 70%,84%{opacity:1; transform:scale(1)}}
-  .visitar-cebollo:hover .vc-ceb img,.visitar-cebollo:focus-visible .vc-ceb img{transform:scale(1.14)}
+  .visitar-cebollo:hover .vc-ceb > :is(img,.ceb-mini),.visitar-cebollo:focus-visible .vc-ceb > :is(img,.ceb-mini){transform:scale(1.14)}
   .visitar-cebollo:hover .vc-halo,.visitar-cebollo:focus-visible .vc-halo{transform:scale(1)}
 }
 /* Tableta: margen lateral cómodo para el contenido. */

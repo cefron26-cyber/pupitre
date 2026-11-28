@@ -12,6 +12,7 @@
 //   I | play            → tabla (líneas seguidas con |; la primera es el encabezado)
 //       She | plays
 import { esc } from './ui.js';
+import { recuerdaEn } from './traducciones.js';
 
 export const AYUDA = [
   ['# Título', 'Empieza una tarjeta nueva (cada una sale de otro color).'],
@@ -64,15 +65,17 @@ export function parsear(texto) {
 const enLinea = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>');
 
 const COLORES = 5;
-function bloqueHTML(b) {
+// idioma 'en' (estudiante con EN): el "Recuerda" en inglés y los ejemplos sin la traducción al español (2026-11-28).
+function bloqueHTML(b, idioma) {
+  const en = idioma === 'en';
   switch (b.tipo) {
     case 'parrafo': return `<p class="ex-p">${enLinea(b.texto)}</p>`;
     case 'lista': return `<ul class="ex-lista">${b.items.map(x => `<li>${enLinea(x)}</li>`).join('')}</ul>`;
     case 'formula': return `<div class="ex-formula">${b.partes.map((p, i) => `${i ? '<span class="ex-mas" aria-hidden="true">+</span>' : ''}<span class="ex-ficha f${i % 4}">${enLinea(p)}</span>`).join('')}</div>`;
-    case 'recuerda': return `<div class="ex-recuerda"><b>Recuerda</b><span>${enLinea(b.texto)}</span></div>`;
+    case 'recuerda': return `<div class="ex-recuerda"><b>${en ? 'Remember' : 'Recuerda'}</b><span>${enLinea(en ? recuerdaEn(b.texto) || b.texto : b.texto)}</span></div>`;
     case 'ejemplo': return `<div class="ex-ejemplo"><button type="button" class="ex-oir" data-oir="${esc(b.en)}" aria-label="Escuchar: ${esc(b.en)}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
-        <span><b lang="en">${enLinea(b.en)}</b>${b.es ? `<small>${enLinea(b.es)}</small>` : ''}</span></div>`;
+        <span><b lang="en">${enLinea(b.en)}</b>${b.es && !en ? `<small>${enLinea(b.es)}</small>` : ''}</span></div>`;
     case 'tabla': {
       const ancho = Math.max(...b.items.map(f => f.length));
       const fila = (f, tag) => `<tr>${Array.from({ length: ancho }, (_, i) => `<${tag}>${enLinea(f[i] || '')}</${tag}>`).join('')}</tr>`;
@@ -83,17 +86,17 @@ function bloqueHTML(b) {
   }
 }
 
-export function explicacionHTML(texto) {
+export function explicacionHTML(texto, idioma = 'es') {
   const secs = parsear(texto);
   if (!secs.length) return '';
   return `<div class="explicacion">${secs.map((s, i) => `<section class="ex-sec c${i % COLORES}">
-    ${s.titulo ? `<h3 class="ex-t">${enLinea(s.titulo)}</h3>` : ''}${s.bloques.map(bloqueHTML).join('')}</section>`).join('')}</div>`;
+    ${s.titulo ? `<h3 class="ex-t">${enLinea(s.titulo)}</h3>` : ''}${s.bloques.map(b => bloqueHTML(b, idioma)).join('')}</section>`).join('')}</div>`;
 }
 
 // Pinta la explicación y conecta los botones para escuchar los ejemplos (voces de Microsoft con servidor;
 // si no, la del navegador). → función para cortar el audio al salir.
-export function montarExplicacion(contenedor, texto) {
-  contenedor.innerHTML = explicacionHTML(texto);
+export function montarExplicacion(contenedor, texto, idioma = 'es') {
+  contenedor.innerHTML = explicacionHTML(texto, idioma);
   let voz = null;
   contenedor.addEventListener('click', async e => {
     const b = e.target.closest('[data-oir]');

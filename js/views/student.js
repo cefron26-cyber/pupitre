@@ -3,10 +3,11 @@ import { assignments, activities, units, attempts, xp, events, users, chests, us
 import { BACKGROUNDS, ROPA, SLOTS, RARITY, DEFAULT_PREFS, ponerPrenda, llevaPuesta, backgroundSwatch, rewardPreview, rollReward, odds, ownedSet, byId, rachaDelPeriodo, diasRacha, urlIconoRopa, comprable, precioDe, moneda } from '../rewards.js';
 import { cebolloMini, emoteFig } from '../cebollo.js';
 import { openChest } from '../chest.js';
-import { esc, el, fmtDate, fmtDue, fmtDuration, grade, pct, icons, $, toast, insignia, confirmDialog } from '../ui.js';
+import { esc, el, fmtDate, fmtDue, fmtDuration, grade, pct, icons, $, toast, insignia, confirmDialog, cebolloTabs } from '../ui.js';
 import { templates } from '../templates/index.js';
 import { templateArt } from '../iconos.js';
 import { mountPlayer } from '../player.js';
+import { getLang } from '../i18n.js';
 import { UNIT_THEME } from '../temas.js';
 import { tieneExplicacion, montarExplicacion, videoHTML, youtube } from '../explicacion.js';
 import { progressOf, activityIdsOf, xpFor, STATUS, UNIT_BONUS_XP, statusLabel, UNIT_MAX_TRIES, points, starsOf, contentHash, reviewQuestions, REVIEW_XP, RETOS, faseDe, rangoDe, siguienteRango } from '../logic.js';
@@ -234,7 +235,7 @@ export async function collection(root, { user }) {
   };
   const count = list => list.filter(r => owned.has(r.id)).length;
   const tot = ROPA.length + BACKGROUNDS.length, mine = count(ROPA) + count(BACKGROUNDS);
-  root.innerHTML = `<div class="page-head"><div><h1>Mi colección</h1>
+  root.innerHTML = `${cebolloTabs('coleccion')}<div class="page-head"><div><h1 class="sr-only">Mi colección</h1>
       <div class="coll-prog"><div class="progress"><i style="width:${Math.round(mine / tot * 100)}%"></i></div><b>${mine}/${tot}</b></div>
       <div class="coll-monedas" role="status" aria-label="${saldo} monedas" title="Monedas">${moneda(24)}<b>${saldo}</b></div></div>
       <details class="info-tip dark"><summary aria-label="Qué puede salir del cofre">i</summary><p>Cada actividad que terminas te da un cofre (hasta ${CHESTS_PER_DAY} al día). Premios del cofre: ${odds()}. Si te sale uno repetido, ganas monedas. Con monedas puedes comprar los premios raros, épicos y legendarios que te falten. Algunos solo se ganan en los <a href="#/s/retos">Retos</a>, y en cada periodo hay ropa que se gana con 5, 10, 15 y 20 días de racha.</p></details>
@@ -487,7 +488,7 @@ export async function leccion(root, { user, params, query }) {
     cortar?.(); cortar = null;
     const p = pantallas[i];
     $('#lecT', root).textContent = p === 'texto' ? 'Explicación' : 'Mira el video';
-    if (p === 'texto') cortar = montarExplicacion(cuerpo, ex.texto);
+    if (p === 'texto') cortar = montarExplicacion(cuerpo, ex.texto, getLang());
     else cuerpo.innerHTML = videoHTML(ex.video, `Video: ${r.unit.title}`);
     root.querySelectorAll('.leccion-puntos i').forEach((x, j) => x.classList.toggle('on', j === i));
     atras.hidden = i === 0;
@@ -548,7 +549,7 @@ export async function play(root, { user, params, query }) {
 
   const doneBefore = r.p.items.find(i => i.id === act.id).best !== null;
   const unitDoneBefore = r.p.status === 'done';
-  const player = mountPlayer($('#stage', root), {
+  const player = mountPlayer($('#stage', root), { idioma: getLang(),
     activity: act,
     saved: attempt.progress,
     durationSec: attempt.durationSec,
@@ -697,7 +698,7 @@ export async function practice(root, { user }) {
   root.querySelector('.juego-aviso button')?.addEventListener('click', e => e.currentTarget.parentElement.remove());
   const before = await xp.total(user.id);
   let navT = null;
-  const player = mountPlayer($('#stage', root), {
+  const player = mountPlayer($('#stage', root), { idioma: getLang(),
     activity: { type: 'quiz', title: 'Repaso', content: { questions: qs } },
     clock: { mode: 'none' }, salir: { href: '#/s/tasks' },
     async onFinish(res) {

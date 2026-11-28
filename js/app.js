@@ -16,7 +16,7 @@ import { unitStart, unitWizard } from './views/unit-wizard.js';
 import { present } from './views/present.js';
 import { DEFAULT_PREFS, backgroundVars, fijarDesbloqueo } from './rewards.js';
 import { mundoHTML } from './mundo.js';
-import { fijarRopaEmotes } from './cebollo.js';
+import { fijarRopaEmotes, cebolloMini } from './cebollo.js';
 import { configurarClave, claveIA } from './ia.js';
 
 const app = document.getElementById('app');
@@ -35,13 +35,14 @@ const LIBRARY_TABS = [
   { path: '/t/juegos', label: 'Juegos' },
 ];
 // Gamificación (2026-11-21): Misiones (antes "Mis tareas") y Clasificación. Colección como pestaña (2026-11-27, pedido del
-// docente: ahí se cambian los fondos y la ropa); solo en modo juego. El cuarto de Cebollo, desde "Cuarto" del encabezado.
+// docente: ahí se cambian los fondos y la ropa); solo en modo juego. Desde 2026-11-28 Colección y Cuarto son una sola
+// sección "Cebollo" (dentro, botones Cuarto | Colección). Se entra solo por el Cebollo animado del encabezado (sin
+// pestaña: pedido del docente, se ve mejor).
 const STUDENT_NAV = [
   { key: 'tasks', label: 'Misiones', href: '#/s/tasks' },
   { key: 'retos', label: 'Retos', href: '#/s/retos' },
   { key: 'juegos', label: 'Juegos', href: '#/s/juegos' },
   { key: 'ranking', label: 'Clasificación', href: '#/s/ranking' },
-  { key: 'collection', label: 'Colección', href: '#/s/collection', soloJuego: true },
 ];
 
 // Rutas: patrón → [rol, sección activa, vista]
@@ -68,9 +69,9 @@ const routes = [
   ['/s/play/:id', 'student', 'tasks', student.play],
   ['/s/play/:id/:act', 'student', 'tasks', student.play],
   ['/s/result/:id', 'student', 'tasks', student.result],
-  ['/s/collection', 'student', 'collection', student.collection],
+  ['/s/collection', 'student', 'cebollo', student.collection],
   ['/s/ranking', 'student', 'ranking', ranking],
-  ['/s/cuarto', 'student', 'cuarto', cuarto],
+  ['/s/cuarto', 'student', 'cebollo', cuarto],
   ['/s/practice', 'student', 'tasks', student.practice],
   ['/s/retos', 'student', 'retos', retosList],
   ['/s/juegos', 'student', 'juegos', juegosList],
@@ -136,7 +137,8 @@ async function router() {
     // El docente puede forzar el modo serio en una evaluación: solo mientras se hace esa actividad.
     const forced = path.startsWith('/s/play/') && !!(await assignments.get(m.params.id))?.forceSerious;
     // (El Cebollo pequeño del encabezado se quitó el 2026-11-22: no aportaba; queda "Visitar a Cebollo".)
-    info = { ...prefs, modo: forced ? 'serio' : prefs.modo, forced };
+    // Cebollo vivo del botón del encabezado (2026-11-28): parpadea y cambia de cara, con su ropa puesta.
+    info = { ...prefs, modo: forced ? 'serio' : prefs.modo, forced, ceb: cebolloMini(prefs.ropa, 36, { vivo: true }) };
     currentUser.prefs = prefs;
   }
   applySkin(info);

@@ -1,8 +1,11 @@
 // Idioma de la interfaz del estudiante (2026-11-27, pedido del docente): botón ES | EN en el encabezado.
 // Solo traduce la interfaz (pestañas, botones, títulos, avisos). El contenido de las actividades ya está en inglés y no se
-// toca; las explicaciones conservan sus "Recuerda" en español. Funciona sobre el texto ya pintado: con EN activo, un
-// observador traduce cada texto que aparece (frases exactas y algunos patrones con números). Al volver a ES se recarga.
+// toca. Funciona sobre el texto ya pintado: con EN activo, un observador traduce cada texto que aparece (frases exactas
+// y algunos patrones con números). Al volver a ES se recarga.
+// La instrucción de cada actividad y los "Recuerda" de la explicación no pasan por aquí: se pintan ya en el idioma
+// elegido (js/traducciones.js), para que no salgan repetidos en los dos idiomas.
 // La preferencia se guarda en este navegador (localStorage), como el modo de cada pestaña.
+import { TIPO_TITULO_EN } from './traducciones.js';
 
 const KEY = 'plat.lang';
 export const getLang = () => { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'es'; } catch { return 'es'; } };
@@ -105,6 +108,9 @@ const PATTERNS = [
   [/^Venció (.+)$/, 'Was due $1'],
   [/^(\d+) días seguidos$/, '$1 days in a row'], [/^(\d+) seguidas$/, '$1 in a row'],
   [/^(\d+) h$/, '$1 h'],
+  // Títulos de actividad: el tipo del inicio ("Crucigrama: musical instruments" → "Crossword: musical instruments") y "U6 y U7"
+  [new RegExp(`^(${Object.keys(TIPO_TITULO_EN).join('|')}): (.+)$`), (m, t, resto) => `${TIPO_TITULO_EN[t]}: ${resto}`],
+  [/^U(\d+) y U(\d+)$/, 'U$1 & U$2'],
 ];
 
 function frase(s) {

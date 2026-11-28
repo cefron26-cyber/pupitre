@@ -418,3 +418,131 @@
 :root[data-modo="juego"] .main .reward-tile .btn{clip-path:none; border-radius:10px; min-width:96px}
 :root[data-modo="juego"] .main .reward-tile .btn.ghost{background:#fff; color:#1f3a68; box-shadow:0 2px 0 rgba(22,33,61,.12)}
 :root[data-modo="juego"] .main .reward-tile .btn.ghost:active{transform:translateY(2px); box-shadow:none}
+
+/* ---------- Encabezado y ventana de la racha como ventana pixel (2026-11-28, pedido del docente) ----------
+   Sin la losa blanca ni la sombra de color: la misma ventana pixel de las tarjetas (--px-*), que toma los colores del
+   fondo equipado (con Morado, dorada). El panel del encabezado va en ::before para que el clip-path no corte los menús
+   que se despliegan. La ventana de "Ropa por racha" (y la del premio de racha) usa la misma ventana. */
+:root[data-modo="juego"]{
+  --hd-chip:color-mix(in srgb,var(--t-inn),#fff 35%); --hd-chip-hover:color-mix(in srgb,var(--t-inn),#fff 5%);
+  --px-marco:inset 0 0 0 4px var(--px-borde), inset 0 8px 0 var(--px-luz), inset 0 -9px 0 var(--px-sombra);
+}
+:root[data-modo="juego"] .app-header{background:transparent; box-shadow:none; border-radius:0; top:8px;
+  width:calc(100% - 24px); max-width:1080px; margin:8px auto 0}
+:root[data-modo="juego"] .app-header::before{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:var(--px-fondo); clip-path:var(--px-step); box-shadow:var(--px-marco)}
+:root[data-modo="juego"] .app-header .brand-name,:root[data-modo="juego"] .app-header .user-name b{color:var(--ink)}
+:root[data-modo="juego"] .app-header .brand-school,:root[data-modo="juego"] .app-header .user-name{color:var(--muted)}
+/* Botones del encabezado: bloques del color de la ventana, sin colores propios */
+:root[data-modo="juego"] .app-header .mode-toggle,:root[data-modo="juego"] .app-header .visitar-cebollo,
+:root[data-modo="juego"] .app-header .ajustes-btn,:root[data-modo="juego"] .app-header .xp-chip{
+  background:var(--hd-chip); color:var(--ink); border:0; border-radius:0; clip-path:var(--px-step);
+  box-shadow:inset 0 -3px 0 var(--px-borde)}
+:root[data-modo="juego"] .app-header .mode-toggle:hover,:root[data-modo="juego"] .app-header .visitar-cebollo:hover,
+:root[data-modo="juego"] .app-header .visitar-cebollo.active,:root[data-modo="juego"] .app-header .ajustes-btn:hover{background:var(--hd-chip-hover)}
+:root[data-modo="juego"] .app-header .mode-toggle:active,:root[data-modo="juego"] .app-header .visitar-cebollo:active{transform:translateY(2px); box-shadow:none}
+/* Pestañas: la actual, un bloque del color de la ventana */
+:root[data-modo="juego"] .app-header .nav{padding-bottom:12px}
+:root[data-modo="juego"] .app-header .nav a{color:var(--muted); border:0; border-radius:0; box-shadow:none; clip-path:var(--px-step)}
+:root[data-modo="juego"] .app-header .nav a:hover{color:var(--ink)}
+:root[data-modo="juego"] .app-header .nav a.active{background:var(--hd-chip); color:var(--ink); box-shadow:inset 0 -3px 0 var(--px-borde)}
+
+/* Ventana de la racha */
+:root[data-modo="juego"] .racha-dialog{background:var(--px-fondo); color:var(--ink); border:4px solid var(--px-borde); border-radius:0;
+  clip-path:var(--px-step); box-shadow:inset 0 4px 0 var(--px-luz), inset 0 -5px 0 var(--px-sombra)}
+:root[data-modo="juego"] .racha-dialog .rc-img{background:var(--hd-chip); border-radius:0; clip-path:var(--px-step); box-shadow:inset 0 -3px 0 var(--px-borde)}
+:root[data-modo="juego"] .racha-dialog .rc-list li.ok .rc-img{background:var(--hd-chip-hover)}
+:root[data-modo="juego"] .racha-dialog .rc-lock{background:var(--px-borde); color:#fff; border-radius:0; box-shadow:none; right:0; bottom:0}
+:root[data-modo="juego"] .racha-dialog .btn{border-radius:0; clip-path:var(--px-step); background:#1f3a68; color:#fff; border:0;
+  box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+:root[data-modo="juego"] .racha-dialog .btn.ghost{background:#fff; color:#1f3a68; box-shadow:inset 0 0 0 3px #1f3a68, inset 0 -6px 0 #d9e1f0}
+
+/* ---------- Clasificación, nivel y pestaña Cebollo (2026-11-28, pedido del docente) ---------- */
+/* Semana | Siempre: bloques pixel; el elegido en azul tinta, como los botones de acción. */
+:root[data-modo="juego"] .rk-seg .seg-btn{border:0; border-radius:0; clip-path:var(--px-step); background:var(--px-fondo); color:var(--ink);
+  box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -6px 0 var(--px-sombra)}
+:root[data-modo="juego"] .rk-seg .seg-btn:hover{background:var(--px-luz)}
+:root[data-modo="juego"] .rk-seg .seg-btn.active{background:#1f3a68; color:#fff; box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+
+/* Rangos: casillas pixel que se ven más vistosas a medida que el rango sube (rr-1 Bronce … rr-6 Leyenda).
+   Bronce plano · Plata con brillo y relieve · Oro con marco grueso y chispas · Platino con franjas ·
+   Diamante con un destello que cruza · Leyenda oscura, con chispas doradas que titilan. */
+:root[data-modo="juego"] .rk-rangos ul{gap:12px}
+:root[data-modo="juego"] .rk-rangos li{position:relative; overflow:hidden; border:0; border-radius:0; clip-path:var(--px-step);
+  padding:14px 10px 12px; background:color-mix(in srgb,var(--rc),#fff 86%); box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--rc),#fff 45%)}
+:root[data-modo="juego"] .rk-rangos li > *{position:relative; z-index:2}
+:root[data-modo="juego"] .rk-rangos li:is(.rr-2,.rr-3,.rr-4,.rr-5){
+  box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--rc),#fff 30%), inset 0 7px 0 rgba(255,255,255,.75), inset 0 -7px 0 color-mix(in srgb,var(--rc),#fff 55%)}
+:root[data-modo="juego"] .rk-rangos li:is(.rr-3,.rr-4,.rr-5){
+  box-shadow:inset 0 0 0 4px var(--rc), inset 0 8px 0 rgba(255,255,255,.75), inset 0 -8px 0 color-mix(in srgb,var(--rc),#fff 45%)}
+:root[data-modo="juego"] .rk-rangos li:is(.rr-4,.rr-5){
+  background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--rc),#fff 84%) 0 8px,color-mix(in srgb,var(--rc),#fff 90%) 8px 16px)}
+/* Chispas cuadradas (Oro en adelante) */
+:root[data-modo="juego"] .rk-rangos li:is(.rr-3,.rr-4,.rr-5,.rr-6)::before{content:""; position:absolute; z-index:1; top:12px; left:12px; width:4px; height:4px;
+  background:#fff; box-shadow:92px 4px 0 #fff, 100px 48px 0 #fff, 6px 58px 0 #fff, 40px 0 0 rgba(255,255,255,.7);
+  animation:oro-chispas 1.6s steps(1) infinite}
+/* Destello que cruza (Diamante y Leyenda) */
+:root[data-modo="juego"] .rk-rangos li:is(.rr-5,.rr-6)::after{content:""; position:absolute; z-index:1; top:-20%; bottom:-20%; left:-40%; width:30%;
+  background:linear-gradient(90deg,transparent 0 20%,rgba(255,255,255,.55) 20% 40%,rgba(255,255,255,.9) 40% 60%,rgba(255,255,255,.55) 60% 80%,transparent 80%);
+  transform:skewX(-24deg); animation:oro-destello 3.2s steps(16) infinite; pointer-events:none}
+/* Leyenda: casilla oscura del color del rango, letra clara y marco dorado */
+:root[data-modo="juego"] .rk-rangos li.rr-6{background:color-mix(in srgb,var(--rc),#1a0f4d 35%);
+  box-shadow:inset 0 0 0 4px #ffd23f, inset 0 8px 0 color-mix(in srgb,var(--rc),#fff 25%), inset 0 -8px 0 color-mix(in srgb,var(--rc),#1a0f4d 60%)}
+:root[data-modo="juego"] .rk-rangos li.rr-6 b{color:#fff}
+:root[data-modo="juego"] .rk-rangos li.rr-6 :is(b,.muted){text-shadow:0 2px 0 #3b1470, 2px 0 0 #3b1470, -2px 0 0 #3b1470, 0 -2px 0 #3b1470}
+:root[data-modo="juego"] .rk-rangos li.rr-6 .muted{color:#f1e6ff}
+:root[data-modo="juego"] .rk-rangos li.rr-6::before{background:#ffd23f; box-shadow:92px 4px 0 #ffd23f, 100px 48px 0 #fff, 6px 58px 0 #ffd23f, 40px 0 0 #fff}
+/* El rango del niño: etiqueta "Tú" en azul tinta */
+:root[data-modo="juego"] .rk-rangos li.yo{outline:0}
+:root[data-modo="juego"] .rk-rangos .rr-tu{position:absolute; top:6px; right:6px; z-index:3; font-size:11.5px; font-weight:800; color:#fff;
+  background:#1f3a68; padding:1px 7px; clip-path:var(--px-step)}
+@media (prefers-reduced-motion:reduce){ :root[data-modo="juego"] .rk-rangos li::before,:root[data-modo="juego"] .rk-rangos li::after{animation:none} }
+
+/* Nivel, barra de experiencia y casillas de los cofres: con el color del fondo equipado (con Morado, dorados) */
+:root[data-modo="juego"] .level-badge{background:var(--px-borde); color:var(--t-ink); border-radius:0; clip-path:var(--px-step);
+  box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--px-borde),#000 22%), inset 0 2px 0 color-mix(in srgb,var(--px-borde),#fff 40%)}
+:root[data-modo="juego"] .mini-progress,:root[data-modo="juego"] .progress,:root[data-modo="juego"] .level-bar{border-radius:0;
+  background:color-mix(in srgb,var(--t-inn),#fff 45%); box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--px-borde),#fff 25%), inset 0 4px 0 color-mix(in srgb,var(--t-inn),#000 6%)}
+:root[data-modo="juego"] .mini-progress i,:root[data-modo="juego"] .progress > i,:root[data-modo="juego"] .level-bar i{border-radius:0;
+  background:repeating-linear-gradient(-45deg,var(--px-borde) 0 10px,color-mix(in srgb,var(--px-borde),#fff 25%) 10px 20px);
+  box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--px-borde),#000 20%)}
+:root[data-modo="juego"] .chest-dots i{background:color-mix(in srgb,var(--t-inn),#fff 30%); box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--px-borde),#fff 35%)}
+:root[data-modo="juego"] .chest-dots i.listo{background:var(--px-borde); box-shadow:0 0 0 3px color-mix(in srgb,var(--px-borde),transparent 60%)}
+:root[data-modo="juego"] .chest-dots i.abierto{background:color-mix(in srgb,var(--px-borde),#000 25%); box-shadow:none}
+
+/* Pestaña Cebollo: ventana con el título "Cebollo" y los botones Cuarto | Colección (igual en las dos páginas) */
+.ceb-tabs{display:flex; align-items:center; gap:8px; margin:0 0 var(--sp-4); padding:10px 12px 12px 18px}
+.ceb-titulo{margin-right:auto; font-size:20px; color:var(--ink)}
+.ceb-tabs a{padding:9px 18px; font-weight:700; font-size:15px; text-decoration:none; color:var(--ink)}
+:root[data-modo="juego"] .ceb-tabs{background:var(--px-fondo); clip-path:var(--px-step); box-shadow:var(--px-marco)}
+:root[data-modo="juego"] .ceb-titulo{font-family:"Fredoka","Trebuchet MS",sans-serif; font-weight:600}
+:root[data-modo="juego"] .ceb-tabs a{background:var(--px-fondo); clip-path:var(--px-step);
+  box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -6px 0 var(--px-sombra)}
+:root[data-modo="juego"] .ceb-tabs a:hover{background:var(--px-luz)}
+:root[data-modo="juego"] .ceb-tabs a.active{background:#1f3a68; color:#fff; box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+/* En el Cuarto, la ventana de arriba mide lo mismo que el cuarto, y el cuarto se achica lo que ella ocupa de alto
+   (misma fórmula que .cuarto-escena en estudiante.css, con 76 px más de encabezado). */
+@media (min-width:561px){
+  :root[data-modo="juego"] .ceb-tabs:has(+ .cuarto-escena),:root[data-modo="juego"] .ceb-tabs + .cuarto-escena{
+    --cu-w:min(100vw - 32px, 1400px, (100dvh - 228px) * 4 / 3); width:var(--cu-w); min-width:min(100%, 520px);
+    margin-left:calc(50% - var(--cu-w) / 2); margin-right:calc(50% - var(--cu-w) / 2); box-sizing:border-box}
+}
+
+/* Rangos: las 6 casillas reparten todo el ancho (antes quedaban pegadas a la izquierda) */
+:root[data-modo="juego"] .rk-rangos ul{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+/* Lista de la clasificación: la insignia sola y grande, sin la palabra */
+.rk-insignia{flex:none; display:grid; place-items:center}
+
+/* Píldoras que quedaban (racha, rango, monedas, "i"): bloques pixel con el color del fondo */
+:root[data-modo="juego"] :is(.streak-chip,.rango-chip,.coll-monedas){border:0; border-radius:0; clip-path:var(--px-step);
+  background:var(--px-fondo); box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -5px 0 var(--px-sombra)}
+:root[data-modo="juego"] :is(.streak-chip,.rango-chip){padding:5px 12px 7px}
+:root[data-modo="juego"] .coll-monedas{padding:5px 12px 7px 8px}
+:root[data-modo="juego"] .info-tip > summary,:root[data-modo="juego"] .info-tip.dark > summary{border-radius:0; clip-path:var(--px-step);
+  width:30px; height:30px; background:var(--px-fondo); color:var(--ink); box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -5px 0 var(--px-sombra)}
+
+/* Botón de Cebollo del encabezado (2026-11-28): solo el Cebollo vivo, sin texto; es la única entrada a su sección. */
+.app-header .visitar-cebollo{width:46px; height:46px; padding:0; justify-content:center}
+.app-header .vc-ceb{width:38px; height:38px}
+.app-header .vc-ceb > :is(img,.ceb-mini){width:38px; height:38px}
+:root[data-modo="juego"] .app-header .visitar-cebollo.active{box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -3px 0 var(--px-borde)}

@@ -165,7 +165,7 @@ export const RANGOS = [
   { id: 'bronce', name: 'Bronce', desde: 1, icon: 'medal', color: '#c9803f' },
   { id: 'plata', name: 'Plata', desde: 3, icon: 'medal', color: '#8f9bb3' },
   { id: 'oro', name: 'Oro', desde: 5, icon: 'medal', color: '#e5a800' },
-  { id: 'platino', name: 'Platino', desde: 7, icon: 'medal', color: '#2bb3a8' },
+  { id: 'platino', name: 'Platino', desde: 7, icon: 'medal', color: '#5d84a8' },
   { id: 'diamante', name: 'Diamante', desde: 10, icon: 'medal', color: '#3b82f6' },
   { id: 'leyenda', name: 'Leyenda', desde: 14, icon: 'medal', color: '#a855f7' },
 ];

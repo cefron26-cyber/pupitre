@@ -6,7 +6,7 @@ import { users, userRewards, compras, events, periodos } from '../storage.js';
 import { ROPA, SLOTS, VARIOS, DECO, LUGARES, RARITY, moneda, urlDeco, urlIconoRopa, ownedSet, DESBLOQUEADO, puestas, ponerPrenda, quitarPrenda, diasRacha } from '../rewards.js';
 import { crearCebollo } from '../cebollo.js';
 import { prefsOf } from './student.js';
-import { esc, $, toast, icons } from '../ui.js';
+import { esc, $, toast, icons, cebolloTabs } from '../ui.js';
 import { CAJAS, PISO_CEBOLLO } from '../cuarto-cajas.js';
 
 // Caja de cada objeto en % del cuarto (sale de herramientas/arte/recortar_cuarto.py, con su sombra incluida).
@@ -101,7 +101,7 @@ export async function cuarto(root, { user }) {
   let panel = null, pestana = null;
 
   // Sin textos de ayuda (2026-11-21): los niños entienden la escena con mirarla; los nombres quedan para lectores de pantalla.
-  root.innerHTML = `<h1 class="sr-only">Cuarto de Cebollo</h1>
+  root.innerHTML = `<h1 class="sr-only">Cuarto de Cebollo</h1>${cebolloTabs('cuarto')}
     <div class="cuarto-escena">
     <div class="cuarto" id="cuarto">
       <div class="cu-monedas" id="cu-monedas" role="status" aria-label="${monedas} monedas" title="Monedas">${MONEDA()}<b id="monedas">${monedas}</b></div>

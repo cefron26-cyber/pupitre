@@ -107,26 +107,11 @@ export const PICTURES = [
   { e: '🦁', n: 'león' }, { e: '🐵', n: 'mono' }, { e: '🐧', n: 'pingüino' }, { e: '🐢', n: 'tortuga' },
 ];
 
-// Insignia de cada rango (2026-11-27, pedido del docente): medallas rellenas para bronce, plata y oro; estrella para
-// platino, diamante para diamante y escudo para leyenda. id = id del rango (logic.js RANGOS).
-const MEDALLA = (c1, c2, c3) => `<path d="M9 2h5l3 8h-5z" fill="#d9483b"/><path d="M23 2h-5l-3 8h5z" fill="#2f6fd0"/>
-  <circle cx="16" cy="19.5" r="10" fill="${c2}"/><circle cx="16" cy="19.5" r="7.6" fill="${c1}"/>
-  <path d="m16 14.2 1.7 3.4 3.7.5-2.7 2.6.6 3.7-3.3-1.7-3.3 1.7.6-3.7-2.7-2.6 3.7-.5z" fill="${c3}"/>
-  <path d="M10.8 16.4a7 7 0 0 1 4.4-3.6" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
-const INSIGNIAS = {
-  bronce: MEDALLA('#d08a4e', '#9a5a2a', '#f6d2ad'),
-  plata: MEDALLA('#d3dae6', '#7f8a9e', '#ffffff'),
-  oro: MEDALLA('#f6c440', '#c98a00', '#fff6c2'),
-  platino: `<path d="M16 2l3 5 5.7-1.3L23.4 11 29 14l-4.4 3.6L27 23l-5.8-.4L19 28l-3-4.6L13 28l-2.2-5.4L5 23l2.4-5.4L3 14l5.6-3-1.3-5.3L13 7z" fill="#2bb3a8" stroke="#13756c" stroke-width="1.2" stroke-linejoin="round"/>
-    <circle cx="16" cy="15.5" r="6.2" fill="#a6eee5"/><path d="m16 11.6 1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="#13756c"/>`,
-  diamante: `<path d="M8 4h16l6 8-14 17L2 12z" fill="#5aa2ff" stroke="#1f5fc4" stroke-width="1.3" stroke-linejoin="round"/>
-    <path d="M8 4l4 8H2zM24 4l-4 8h10z" fill="#a9d0ff"/><path d="M12 12h8l-4 17z" fill="#3b86f0"/>
-    <path d="M2 12h28M8 4l4 8 4-8 4 8 4-8M12 12l4 17 4-17" stroke="#1f5fc4" stroke-width="1" fill="none" stroke-linejoin="round"/>`,
-  leyenda: `<path d="M16 2l12 4v9c0 7.5-5.2 12.6-12 15C9.2 27.6 4 22.5 4 15V6z" fill="#a855f7" stroke="#6b21a8" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M16 6.2l8 2.7v6.3c0 5-3.4 8.6-8 10.4-4.6-1.8-8-5.4-8-10.4V8.9z" fill="#d3b0fc"/>
-    <path d="M10.5 19l1-6.5 2.7 3.2L16 10.5l1.8 5.2 2.7-3.2 1 6.5z" fill="#ffd23f" stroke="#a87400" stroke-width=".9" stroke-linejoin="round"/>`,
-};
-export const insignia = (id, size = 20) => `<svg class="insignia" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true">${INSIGNIAS[id] || INSIGNIAS.bronce}</svg>`;
+// Insignia de cada rango (2026-11-28, pedido del docente): pixel art de Nano Banana (herramientas/arte/generar_rangos.py +
+// recortar_rangos.py → img/rangos/<id>.png, 128x128). Cada rango más vistoso que el anterior: medallas de bronce, plata
+// y oro, medalla militar de platino, diamante con alas y escudo con corona para leyenda. id = id del rango (logic.js RANGOS).
+const RANGO_IDS = ['bronce', 'plata', 'oro', 'platino', 'diamante', 'leyenda'];
+export const insignia = (id, size = 20) => `<img class="insignia" src="img/rangos/${RANGO_IDS.includes(id) ? id : 'bronce'}.png" width="${size}" height="${size}" alt="" draggable="false">`;
 
 export const icons = {
   search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
@@ -215,8 +200,8 @@ export function headerHTML({ school = {}, user, nav = [], active = '', xp = null
             <button type="button" id="logout">Salir</button>
           </div></details>` : `
         <div class="user-name"><b>${esc(user.name)}</b>Estudiante</div>
-        <a class="visitar-cebollo ${active === 'cuarto' ? 'active' : ''}" href="#/s/cuarto" title="El cuarto de Cebollo" ${active === 'cuarto' ? 'aria-current="page"' : ''}>
-          <span class="vc-ceb" aria-hidden="true"><span class="vc-halo"></span><img src="img/cebollo/emotes/sonrisa.webp" alt=""></span><span class="vc-txt">Cuarto</span></a>
+        <a class="visitar-cebollo ${active === 'cebollo' ? 'active' : ''}" href="#/s/cuarto" title="Cebollo" aria-label="Cebollo: cuarto y colección" ${active === 'cebollo' ? 'aria-current="page"' : ''}>
+          <span class="vc-ceb" aria-hidden="true"><span class="vc-halo"></span>${student?.ceb || '<img src="img/cebollo/emotes/sonrisa.webp" alt="">'}</span></a>
         <details class="more ajustes-menu"><summary class="ajustes-btn" aria-label="Configuración" title="Configuración">${icons.gear}</summary>
           <div class="more-menu">
             <div class="ajustes-fila"><span>Idioma</span>${langToggleHTML()}</div>
@@ -290,3 +275,8 @@ document.addEventListener('toggle', e => {
   if (r.left < 8) { m.style.left = '0'; m.style.right = 'auto'; }
   else if (r.right > vw - 8) { m.style.right = '0'; m.style.left = 'auto'; }
 }, true);
+
+// Pestaña "Cebollo" (2026-11-28): Cuarto y Colección son una sola sección; estos dos botones cambian entre ellas.
+// Van dentro de una ventana con el título "Cebollo", igual en las dos páginas (la de Colección no lleva otro título visible).
+export const cebolloTabs = activo => `<nav class="ceb-tabs" aria-label="Cebollo"><b class="ceb-titulo" aria-hidden="true">Cebollo</b>${[['cuarto', 'Cuarto', '#/s/cuarto'], ['coleccion', 'Colección', '#/s/collection']]
+  .map(([k, t, h]) => `<a href="${h}" class="${k === activo ? 'active' : ''}" ${k === activo ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;

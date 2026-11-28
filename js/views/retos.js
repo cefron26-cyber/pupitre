@@ -5,6 +5,7 @@ import { assignments, activities, units, attempts, xp, events, users, userReward
 import { esc, el, $, icons, fmtDuration } from '../ui.js';
 import { templates } from '../templates/index.js';
 import { mountPlayer } from '../player.js';
+import { getLang } from '../i18n.js';
 import { RETOS, RETO_XP, retoPassed, itemCount, quizFromAnswers, activityIdsOf, progressOf } from '../logic.js';
 import { byId, rewardPreview, DESBLOQUEADO, ALIAS } from '../rewards.js';
 import { levelOf, levelCost, chestState, openDailyChest, equipar, chestWonHTML } from './student.js';
@@ -182,7 +183,7 @@ export async function retoPlay(root, { user, params, query }) {
   };
 
   root.querySelector('.juego-aviso button')?.addEventListener('click', e => e.currentTarget.parentElement.remove());
-  player = mountPlayer($('#stage', root), {
+  player = mountPlayer($('#stage', root), { idioma: getLang(),
     activity, clock, salir: { href: '#/s/retos' },
     // Sin errores: al primer fallo se ve la respuesta correcta y el reto termina con la racha lograda.
     onProgress: st => {

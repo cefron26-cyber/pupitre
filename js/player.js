@@ -6,6 +6,7 @@ import { el, esc, fmtDuration, evalMode, confirmDialog, icons } from './ui.js';
 import { templates } from './templates/index.js';
 import { themeById, themeSound, DEFAULT_THEME, temaPara } from './temas.js';
 import { mostrarEmote, urlEmote, emoteAcierto, emoteFig, cambiarEmote } from './cebollo.js';
+import { consignaDe } from './traducciones.js';
 
 const IDLE_MS = 60_000; // sin interacción por más de 1 min → no cuenta tiempo
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,25 +32,6 @@ function partialResult(st) {
   return { score: st.done || 0, maxScore: Math.max(st.total || 0, 1), answers: [] };
 }
 
-// Instrucción general por tipo (si la actividad no trae una propia).
-const CONSIGNA = {
-  quiz: 'Choose the correct answer.',
-  matching: 'Match the words.',
-  fill: 'Complete the sentences.',
-  reorder: 'Put the words in order.',
-  classify: 'Put each word in the correct group.',
-  memory: 'Find the pairs.',
-  reading: 'Read the text and answer the questions.',
-  listening: 'Listen and answer the questions.',
-  dictation: 'Listen and write what you hear.',
-  wordsearch: 'Find the words.',
-  hangman: 'Guess the word.',
-  crossword: 'Complete the crossword.',
-  anagram: 'Put the letters in order.',
-  diagram: 'Drag the labels to the picture.',
-  random: '',
-};
-
 // clock: { mode: 'up' (cronómetro) | 'down' (cuenta regresiva) | 'none', limitSec, deadlineAt (ms), onHidden(n) }. Lo decide el docente.
 // La cuenta regresiva usa una hora fija de fin (deadlineAt): sigue corriendo aunque cambie de pestaña o cierre la página.
 // theme: fuerza un estilo visual (vista previa del editor, presentar); si no, el de la actividad.
@@ -60,8 +42,9 @@ const CONSIGNA = {
 // portada: false la quita (dentro de una unidad se pasa directo a la actividad).
 // colores: true deja las fichas de colores del estilo (Presentar en clase); si no, fichas neutras y verde/rojo solo al corregir.
 // finalFijo + onReplay: el cierre queda dentro del escenario (puntaje, tiempo, "Volver a empezar"); lo usa la vista previa del docente.
+// idioma: 'es' | 'en', el de la instrucción (el estudiante usa el que eligió; docente y Presentar, inglés).
 export function mountPlayer(root, { activity, saved = null, durationSec = 0, onProgress = () => {}, onFinish = () => {}, clock = { mode: 'up' }, hideAnswers = false, theme = null, ceremonia = true,
-  salir = null, unidad = null, tramo = null, portada = true, colores = false, encabezado = null, finalFijo = false, onReplay = null, revisar = null }) {
+  salir = null, unidad = null, tramo = null, portada = true, colores = false, encabezado = null, finalFijo = false, onReplay = null, revisar = null, idioma = 'en' }) {
   evalMode.hide = !!hideAnswers;
   evalMode.alFinal = revisar === 'final' ? true : revisar === 'auto' ? false : null;
   evalMode.fin = tramo ? 'Continuar' : 'Ver resultado';
@@ -72,14 +55,12 @@ export function mountPlayer(root, { activity, saved = null, durationSec = 0, onP
   const decorado = tema !== 'sencillo';
   const sound = kind => { if (decorado && !muted()) themeSound(tema, kind); };
   const tpl = templates[activity.type];
-  // Instrucción para el estudiante (como en Cambridge One): la del docente/IA o una general del tipo.
-  const consigna = (activity.instruction || '').trim() || CONSIGNA[activity.type] || '';
+  // Instrucción para el estudiante (como en Cambridge One): la del docente/IA o una general del tipo, en un solo idioma
+  // (2026-11-28, pedido del docente: con ES solo en español, con EN solo en inglés; traducciones en js/traducciones.js).
+  const consigna = consignaDe(activity, idioma);
   // Estilo por defecto en las actividades de unidad (2026-11-28, maqueta aprobada por el docente): la instrucción va en un globo
-  // (sin Cebollo: un solo Cebollo por escena, el que reacciona abajo al responder),
-  // en español grande y debajo la consigna en inglés. Los demás estilos y plantillas siguen con la consigna de siempre.
-  const GLOBO = { reorder: 'Ordena la oración', quiz: 'Elige la respuesta correcta', reading: 'Lee el texto y responde',
-    listening: 'Escucha y responde', fill: 'Completa la oración' };
-  const globo = tema === 'clasico' ? GLOBO[activity.type] || '' : '';
+  // (sin Cebollo: un solo Cebollo por escena, el que reacciona abajo al responder). Los demás estilos y plantillas siguen con la consigna de siempre.
+  const globo = tema === 'clasico' && ['reorder', 'quiz', 'reading', 'listening', 'fill'].includes(activity.type) && consigna;
   let seconds = durationSec || 0;
   let lastInteraction = Date.now();
   let finished = false;
@@ -110,7 +91,7 @@ export function mountPlayer(root, { activity, saved = null, durationSec = 0, onP
       ${inmersivo && decorado ? botones : ''}
     </div>
     <div class="esc-cuerpo ${decorado ? '' : 'card'}">
-      ${globo ? `<div class="consigna con-ceb"><p><b>${globo}</b>${consigna ? `<small>${esc(consigna)}</small>` : ''}</p></div>` : `<p class="consigna">${esc(consigna)}</p>`}
+      ${globo ? `<div class="consigna con-ceb" data-no-i18n><p><b>${esc(consigna)}</b></p></div>` : `<p class="consigna" data-no-i18n>${esc(consigna)}</p>`}
       <div class="stage"></div></div>
     ${decorado && !inmersivo ? `<div class="esc-barra">
       <span class="esc-puntos" aria-hidden="true"></span><span class="esc-cuenta"></span>

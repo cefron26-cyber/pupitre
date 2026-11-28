@@ -54,8 +54,9 @@ export async function ranking(root, { user, query }) {
     <ol class="rk-lista card">${filas.map(f => `<li class="${f.id === user.id ? 'yo' : ''}">
       <span class="rk-pos">${f.pos}</span><span class="rk-ava">${cebolloMini(f.ropa, 40)}</span>
       <span class="grow"><b>${esc(f.nombre)}</b><span class="small muted">Nivel ${f.nivel}</span></span>
-      <span class="rango-tag" style="--rc:${f.rango.color}" title="Rango ${f.rango.name}">${insignia(f.rango.id, 18)}${f.rango.name}</span>
+      <span class="rk-insignia" title="Rango ${f.rango.name}">${insignia(f.rango.id, 32)}<span class="sr-only">Rango ${f.rango.name}</span></span>
       <b class="rk-xp">${f.xp} XP</b></li>`).join('')}</ol>
     <div class="card rk-rangos"><h2>Rangos</h2><p class="small muted" style="margin-top:-6px">Subes de rango al subir de nivel.</p>
-      <ul>${RANGOS.map(r => `<li class="${yo.rango.id === r.id ? 'yo' : ''}" style="--rc:${r.color}">${insignia(r.id, 40)}<b>${r.name}</b><span class="small muted">Nivel ${r.desde}+</span></li>`).join('')}</ul></div>`;
+      <ul>${RANGOS.map((r, i) => `<li class="rr-${i + 1} ${yo.rango.id === r.id ? 'yo' : ''}" style="--rc:${r.color}">${insignia(r.id, 40 + i * 6)}<b>${r.name}</b><span class="small muted">Nivel ${r.desde}+</span>${yo.rango.id === r.id ? '<span class="rr-tu">Tú</span>' : ''}</li>`).join('')}</ul></div>`;
+  // Las casillas de rango se ven más vistosas a medida que el rango sube (rr-1 … rr-6, modo-juego.css).
 }
