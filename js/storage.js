@@ -92,6 +92,13 @@ function load() {
     for (const c of ['activities', 'units', 'assignments']) for (const r of pack[c]) if (!cache[c].some(x => x.id === r.id)) cache[c].push(r);
     cache.quintoPruebasV1 = true; fixed = true;
   }
+  // Adrián (2026-11-28, pedido del docente): estudiante de Sexto A, adrian/1234, en todos los navegadores (incluida la
+  // página web). Una sola vez (marca adrianV1); si ya existe un "adrian" (creado a mano), se deja como está.
+  if (!cache.adrianV1) {
+    if (cache.courses.some(c => c.id === 'crs-6a') && !cache.users.some(x => x.username === 'adrian'))
+      cache.users.push({ id: 'usr-adrian', schoolId: SCHOOL_ID, role: 'student', name: 'Adrián', username: 'adrian', password: '1234', courseIds: ['crs-6a'], lastSeenAt: null });
+    cache.adrianV1 = true; fixed = true;
+  }
   // V2 (2026-11-22): la unidad sigue las reglas del asistente (10 ejercicios, 20 preguntas). Se quitan las 7 actividades
   // viejas de la unidad (y los intentos de esa asignación) y se pone la unidad nueva. Las actividades sueltas no cambian.
   if (!cache.quintoPruebasV2) {
