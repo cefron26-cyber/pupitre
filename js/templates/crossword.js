@@ -163,7 +163,7 @@ export default {
     const resueltas = () => Object.keys(st.estado).length;
     const save = () => onProgreso({ ...st, done: porPalabra ? resueltas() : st.checked ? total : llenas(), total });
     const terminar = () => {
-      teclado?.remove(); teclado = null;
+      teclado?.remove(); teclado = null; bloquearScroll(null, false);
       onTerminar({ score: st.answers.filter(a => a.correct).length, maxScore: total, answers: [...st.answers].sort((a, b) => a.item - b.item) });
     };
 
@@ -269,7 +269,7 @@ export default {
       }
       inp.value = t; inp.dispatchEvent(new Event('input'));
     };
-    const quitarTeclado = () => { teclado?.remove(); teclado = null; };
+    const quitarTeclado = () => { teclado?.remove(); teclado = null; bloquearScroll(null, false); };
     const mostrarTeclado = d => {
       if (!teclado) {
         teclado = el('<div class="cw-teclado" data-no-i18n role="group" aria-label="Teclado"></div>');
@@ -295,6 +295,18 @@ export default {
         : `<div class="cwt-rejilla">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k).join('')}${borrar}</div>`;
     };
 
+    // Con el tablero ampliado la página se vuelve desplazable y el navegador la corre para mostrar la casilla:
+    // eso descuadraba la palabra (quedaba cortada abajo). Mientras se escribe con el teclado propio no se desplaza nada.
+    const bloqueados = [];
+    const bloquearScroll = (desde, on) => {
+      if (!on) { bloqueados.splice(0).forEach(([e, o]) => { e.style.overflow = o; }); return; }
+      if (bloqueados.length) { bloqueados.forEach(([e]) => { e.scrollTop = 0; e.scrollLeft = 0; }); return; }
+      for (let e = desde.parentElement; e; e = e.parentElement) {
+        if (e === document.scrollingElement || /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX)) {
+          bloqueados.push([e, e.style.overflow]); e.scrollTop = 0; e.scrollLeft = 0; e.style.overflow = 'hidden';
+        }
+      }
+    };
     const encuadrar = p => {
       if (!grid) return;
       if (!root.isConnected) return quitarTeclado();
@@ -306,6 +318,7 @@ export default {
       (grid.closest('.player') || root).classList.toggle('cw-zoom', !!p && (!!chicas || conTeclado));
       const board = grid.parentElement;
       board.style.overflow = ''; board.style.clipPath = '';
+      bloquearScroll(board, conTeclado);
       const G = grid.offsetWidth, H = grid.offsetHeight;
       let t = '';
       if (p && cel && (chicas || conTeclado)) {
@@ -335,12 +348,14 @@ export default {
         const anchoPal = p.dir === 'v' && conTeclado ? (x1 - x0) * 1.16 : x1 - x0 + 2 * m;
         let z = Math.min((p.dir === 'v' && conTeclado ? 80 : 64) / cel, (ax1 - ax0) / anchoPal, conTeclado ? 4.5 : 3.5);
         // Palabra vertical: entera si cabe; si es muy larga, unas 4-5 casillas a la vez siguiendo al cursor.
-        if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 5.3), 1));
+        // Palabra vertical: siempre entera si se puede (aunque las casillas queden más chicas); solo si quedarían
+        // de menos de 36px se ve por partes, siguiendo al cursor.
+        if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + (conTeclado ? .5 : 2) * m), 36 / cel, 1));
         z = Math.max(1, z);
         if (z > 1.12 || conTeclado) {
           const cc = cur && inputs[cur] ? inputs[cur].parentElement : cs[0];
           const cx = z * anchoPal <= ax1 - ax0 + 1 ? (x0 + x1) / 2 : cc.offsetLeft + cc.offsetWidth / 2;
-          const cy = z * (y1 - y0 + 2 * m) <= ay1 - ay0 ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
+          const cy = z * (y1 - y0) <= ay1 - ay0 + 1 ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
           let tx = (ax0 + ax1) / 2 - z * cx, ty = (ay0 + ay1) / 2 - z * cy;
           if (!conTeclado) {
             // Sin teclado propio el tablero se recorta a su caja: no se corre más allá, para no dejar huecos.
