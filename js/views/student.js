@@ -9,6 +9,7 @@ import { templateArt } from '../iconos.js';
 import { mountPlayer } from '../player.js';
 import { getLang } from '../i18n.js';
 import { UNIT_THEME } from '../temas.js';
+import { mostrarRacha } from '../racha-fuego.js';
 import { tieneExplicacion, montarExplicacion, videoHTML, youtube } from '../explicacion.js';
 import { progressOf, activityIdsOf, xpFor, STATUS, UNIT_BONUS_XP, statusLabel, UNIT_MAX_TRIES, points, starsOf, contentHash, reviewQuestions, REVIEW_XP, RETOS, faseDe, rangoDe, siguienteRango } from '../logic.js';
 
@@ -51,6 +52,15 @@ export async function streakOf(userId) {
   let n = 0;
   while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
   return { dias: n, hoy };
+}
+// Celebración de la racha encendiéndose: una vez al día, al cumplir la meta (primera actividad del día).
+const rachaVistaKey = id => `plat.rachaVista.${id}`;
+export async function celebrarRacha(user) {
+  const racha = await streakOf(user.id);
+  if (!racha.hoy || !racha.dias || document.querySelector('.racha-fuego')) return;
+  const hoy = dayKey(new Date());
+  try { if (localStorage.getItem(rachaVistaKey(user.id)) === hoy) return; localStorage.setItem(rachaVistaKey(user.id), hoy); } catch { return; }
+  await mostrarRacha({ dias: racha.dias, activos: new Set(await attempts.activeDays(user.id)), dayKey });
 }
 export const streakHTML = ({ dias, hoy }) => `<span class="streak-chip ${hoy ? 'on' : ''}" title="${hoy ? 'Meta de hoy cumplida' : 'Termina una actividad hoy para mantener tu racha'}">
   ${icons.flame}<b>${dias}</b> ${dias === 1 ? 'día' : 'días'}</span>`;
@@ -213,7 +223,11 @@ async function drawHero(box, user) {
   const b = $('#open-chest', box);
   if (b) b.onclick = () => { b.disabled = true; openDailyChest(user); };
   // Prenda de racha recién ganada: se celebra encima de la portada ya pintada.
-  if (nuevos.length) (async () => { for (const n of nuevos) await premioRachaDialog(user, n); dispatchEvent(new Event('plat-refresh')); })();
+  // Primero la racha encendiéndose (si toca hoy), luego las prendas de racha.
+  (async () => {
+    await celebrarRacha(user);
+    if (nuevos.length) { for (const n of nuevos) await premioRachaDialog(user, n); dispatchEvent(new Event('plat-refresh')); }
+  })();
 }
 
 export async function collection(root, { user }) {
@@ -425,6 +439,7 @@ export async function unit(root, { user, params }) {
   const oc = $('#open-chest', root);
   if (oc) oc.onclick = () => { oc.disabled = true; openDailyChest(user); };
   if (fin?.gained) { const chip = document.getElementById('xp-chip'); chip?.classList.remove('bump'); void chip?.offsetWidth; chip?.classList.add('bump'); }
+  if (fin) celebrarRacha(user);
   const path = $('#path', root);
   // La explicación (si el docente la puso) va primero en el camino; se puede volver a ver cuando quiera.
   if (tieneExplicacion(u)) {
@@ -513,6 +528,8 @@ export async function play(root, { user, params, query }) {
   const act = r.unit ? r.acts.find(x => x.id === params.act) : r.acts[0];
   if (!act) { location.hash = r.unit ? `#/s/unit/${a.id}` : '#/s/tasks'; return; }
   const back = r.unit ? `#/s/unit/${a.id}` : '#/s/tasks';
+  // En una unidad las actividades se encadenan sin pantalla de resultado: la racha se enciende al pasar a la siguiente.
+  if (r.unit) celebrarRacha(user);
 
   let attempt = await attempts.current(a.id, user.id, act.id);
   const item = r.p.items.find(i => i.id === act.id);
@@ -675,6 +692,7 @@ export async function result(root, { user, params }) {
   }
   const oc = $('#open-chest', root);
   if (oc) oc.onclick = () => { oc.disabled = true; openDailyChest(user); };
+  celebrarRacha(user); // primera actividad del día: la racha se enciende encima del resultado
   if (gained) {
     const chip = document.getElementById('xp-chip');
     chip?.classList.remove('bump'); void chip?.offsetWidth; chip?.classList.add('bump');

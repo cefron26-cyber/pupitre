@@ -599,14 +599,14 @@
 
 /* Ventanas de confirmación ("¿Salir de la actividad?", comprar, reiniciar): ventana pixel con el color del fondo, sin la
    losa blanca con borde de color debajo (2026-11-28, pedido del docente). El cofre tiene su propio diseño. */
-:root[data-modo="juego"] dialog:not(.chest-dialog):not(.racha-dialog){background:var(--px-fondo); color:var(--ink);
+:root[data-modo="juego"] dialog:not(.chest-dialog):not(.racha-dialog):not(.racha-fuego){background:var(--px-fondo); color:var(--ink);
   border:4px solid var(--px-borde); border-radius:0; clip-path:var(--px-step);
   box-shadow:inset 0 4px 0 var(--px-luz), inset 0 -5px 0 var(--px-sombra)}
-:root[data-modo="juego"] dialog:not(.chest-dialog) .btn{border-radius:0; clip-path:var(--px-step); background:#1f3a68; color:#fff; border:0;
+:root[data-modo="juego"] dialog:not(.chest-dialog):not(.racha-fuego) .btn{border-radius:0; clip-path:var(--px-step); background:#1f3a68; color:#fff; border:0;
   box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
-:root[data-modo="juego"] dialog:not(.chest-dialog) .btn.ghost{background:var(--hd-chip); color:var(--ink);
+:root[data-modo="juego"] dialog:not(.chest-dialog):not(.racha-fuego) .btn.ghost{background:var(--hd-chip); color:var(--ink);
   box-shadow:inset 0 -4px 0 var(--px-borde), inset 0 3px 0 var(--px-luz)}
-:root[data-modo="juego"] dialog:not(.chest-dialog) .btn.danger{background:#c8323e; color:#fff; box-shadow:inset 0 -4px 0 #8f1c26, inset 0 3px 0 #e2626c}
+:root[data-modo="juego"] dialog:not(.chest-dialog):not(.racha-fuego) .btn.danger{background:#c8323e; color:#fff; box-shadow:inset 0 -4px 0 #8f1c26, inset 0 3px 0 #e2626c}
 
 /* ---------- Revisión UX 2026-11-28 (capturas del celular) ---------- */
 /* Próxima misión: el botón va dentro de la columna del texto (no como franja suelta debajo de la tarjeta). */
