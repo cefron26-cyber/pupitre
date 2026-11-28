@@ -1572,7 +1572,7 @@ html{-webkit-tap-highlight-color:transparent}
 .cw-teclado[data-modo="h"] button{flex:1 1 0; max-width:44px; height:50px}
 .cw-teclado[data-modo="h"] .cwt-borrar{flex:1.6 1 0; max-width:70px}
 /* Vertical: el teclado ocupa todo el ancho menos una columna en el borde derecho, donde va la palabra (--cwt-col). */
-.cw-teclado[data-modo="v"]{left:0; bottom:0; right:var(--cwt-col, 112px); border-radius:0 18px 0 0; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); animation-name:cwt-entra}
+.cw-teclado[data-modo="v"]{left:0; bottom:0; right:var(--cwt-col, 84px); border-radius:0 18px 0 0; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); animation-name:cwt-entra}
 .cwt-rejilla{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
 .cw-teclado[data-modo="v"] button{height:58px; font-size:24px}
 .cw-teclado[data-modo="v"] .cwt-borrar{grid-column:span 2}
