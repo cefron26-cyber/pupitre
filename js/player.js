@@ -222,7 +222,7 @@ export function mountPlayer(root, { activity, saved = null, durationSec = 0, onP
       const cs = getComputedStyle(b);
       const w = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8;
       const h = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 4;
-      let px = Math.min(80, Math.floor(h * .5));
+      let px = Math.max(16, Math.min(80, Math.floor(h * .5))); // nunca empieza por debajo del mínimo legible
       t.style.display = 'block'; t.style.width = w + 'px'; t.style.lineHeight = '1.1'; t.style.overflowWrap = 'normal'; // una palabra larga achica la letra, no se corta
       t.style.fontSize = px + 'px';
       while (px > 14 && (t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > h)) { px -= 2; t.style.fontSize = px + 'px'; }

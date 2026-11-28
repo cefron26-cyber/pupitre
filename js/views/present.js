@@ -8,6 +8,11 @@ import { gradeLabel } from '../logic.js';
 import { mundoHTML } from '../mundo.js';
 import { THEMES, themeById, DEFAULT_THEME, UNIT_THEME } from '../temas.js';
 
+// Tipos que ya se dibujan a la medida de la escena (cqi/cqh en temas.css); los demás se encajan con zoom.
+const CRECEN_SOLOS = ['quiz', 'hangman', 'reorder', 'fill', 'crossword', 'memory', 'wordsearch'];
+const ZOOM_MAX = 2.6;
+const FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
 // Preferencias del docente en este navegador (solo comodidad).
 const pref = (k, d) => { try { return localStorage.getItem('plat.present.' + k) ?? d; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem('plat.present.' + k, v); } catch {} };
@@ -101,8 +106,38 @@ export async function present(root, { params, query }) {
     }, 1000);
   };
 
+  // Encaje: quiz, ahorcado, ordenar, completar y crucigrama crecen solos con la escena (temas.css); los demás tableros
+  // (emparejar, sopa de letras, clasificar, memoria, lectura...) se agrandan o achican con zoom hasta llenarla sin cortarse.
+  let encajeObs = [];
+  const soltarEncaje = () => { encajeObs.forEach(o => o.disconnect()); encajeObs = []; };
+  const vigilarEncaje = (escena, tipo) => {
+    soltarEncaje();
+    const cuerpo = escena.querySelector('.esc-cuerpo'), st = cuerpo?.querySelector('.stage');
+    if (!st || (escena.classList.contains('tematico') && CRECEN_SOLOS.includes(tipo))) return;
+    let pend = 0;
+    // Textos que se salen de su caja (una etiqueta larga en un botón): el zoom no puede crear desbordes nuevos.
+    const desbordes = () => [...st.querySelectorAll('*')].filter(n => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 2 && getComputedStyle(n).overflowX !== 'auto').length;
+    const encajar = () => {
+      pend = 0;
+      st.style.zoom = 1;
+      const base = desbordes();
+      const cabe = z => { st.style.zoom = z; return cuerpo.scrollHeight <= cuerpo.clientHeight + 2 && cuerpo.scrollWidth <= cuerpo.clientWidth + 2 && (z <= 1 || desbordes() <= base); };
+      if (cabe(ZOOM_MAX)) return;
+      let lo = .35, hi = ZOOM_MAX;
+      for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (cabe(m)) lo = m; else hi = m; }
+      cabe(lo);
+    };
+    const pedir = () => { if (!pend) pend = requestAnimationFrame(encajar); };
+    const ro = new ResizeObserver(pedir); ro.observe(cuerpo);
+    const mo = new MutationObserver(pedir); mo.observe(st, { childList: true, subtree: true });
+    st.addEventListener('load', pedir, true); // imágenes que llegan después
+    encajeObs = [ro, mo];
+    encajar();
+  };
+
   const draw = () => {
     player?.stop();
+    soltarEncaje();
     const sl = slides[idx], act = sl.act, tpl = templates[act.type];
     root.innerHTML = `<div class="present-bar">
         <a class="btn ghost sm" href="${back}">← Salir</a>
@@ -130,16 +165,14 @@ export async function present(root, { params, query }) {
         </div>
       </div>
       <div class="present-wrap">
-        <button class="present-arrow prev" id="prev" aria-label="Pregunta anterior" ${idx === 0 ? 'disabled' : ''}>‹</button>
         <div class="present-stage" id="pstage"></div>
-        <button class="present-arrow next" id="next" aria-label="Pregunta siguiente" ${idx === slides.length - 1 ? 'disabled' : ''}>›</button>
-      </div>
-      ${marcador ? `<div class="scoreboard" aria-label="Puntos por equipo">${marcador.map((e, k) => `<div class="team" style="--tc:${['#4b2fd6', '#ff7a3d', '#0f9d8a', '#d6336c'][k]}">
-        <b>${esc(e.n)}</b><span class="team-p">${e.p}</span><span><button class="icon-btn" data-t="${k}" data-d="-1" aria-label="Quitar un punto a ${esc(e.n)}">−</button><button class="icon-btn" data-t="${k}" data-d="1" aria-label="Sumar un punto a ${esc(e.n)}">+</button></span></div>`).join('')}
-        <button class="icon-btn" id="addTeam" aria-label="Agregar equipo" ${marcador.length >= 4 ? 'hidden' : ''}>+ equipo</button></div>` : ''}
-      <div class="present-foot"><span class="present-count">${idx + 1} / ${slides.length}</span>
-        <div class="bigclock" id="bigclock" hidden role="timer" aria-live="off"><b>0:00</b>
-          <button class="btn ghost sm" data-c="pause">Pausa</button><button class="btn ghost sm" data-c="reset">Reiniciar reloj</button></div></div>`;
+        ${marcador ? `<div class="scoreboard" aria-label="Puntos por equipo">${marcador.map((e, k) => `<div class="team" style="--tc:${['#4b2fd6', '#ff7a3d', '#0f9d8a', '#d6336c'][k]}">
+          <b>${esc(e.n)}</b><span class="team-p">${e.p}</span><span><button class="icon-btn" data-t="${k}" data-d="-1" aria-label="Quitar un punto a ${esc(e.n)}">−</button><button class="icon-btn" data-t="${k}" data-d="1" aria-label="Sumar un punto a ${esc(e.n)}">+</button></span></div>`).join('')}
+          <button class="icon-btn" id="addTeam" aria-label="Agregar equipo" ${marcador.length >= 4 ? 'hidden' : ''}>+ equipo</button></div>` : ''}
+        <div class="present-foot">
+          <div class="bigclock" id="bigclock" hidden role="timer" aria-live="off"><b>0:00</b>
+            <button class="btn ghost sm" data-c="pause">Pausa</button><button class="btn ghost sm" data-c="reset">Reiniciar reloj</button></div></div>
+      </div>`;
     applyStyle(act);
     player = mountPlayer($('#pstage', root), {
       activity: { ...act, content: sl.content },
@@ -160,6 +193,13 @@ export async function present(root, { params, query }) {
         $('#pstage', root).append(box);
       },
     });
+    // Flechas y contador dentro de la escena (toman los colores del estilo).
+    const escena = $('#pstage', root).querySelector('.player') || $('#pstage', root);
+    escena.insertAdjacentHTML('beforeend', `
+      <button class="present-arrow prev" id="prev" aria-label="Pregunta anterior" ${idx === 0 ? 'disabled' : ''}>${FLECHA}</button>
+      <button class="present-arrow next" id="next" aria-label="Pregunta siguiente" ${idx === slides.length - 1 ? 'disabled' : ''}>${FLECHA.replace('M15 5l-7 7 7 7', 'M9 5l7 7-7 7')}</button>
+      <span class="present-count">${idx + 1} / ${slides.length}</span>`);
+    vigilarEncaje(escena, act.type);
     $('#prev', root).onclick = () => go(idx - 1);
     $('#next', root).onclick = () => go(idx + 1);
     $('#restart', root).onclick = draw;
@@ -178,7 +218,7 @@ export async function present(root, { params, query }) {
     $('#psecs', root).onchange = e => { clockSecs = Math.min(600, Math.max(5, Math.round(Number(e.target.value)) || 30)); e.target.value = clockSecs; setPref('secs', clockSecs); startClock(); };
     const full = $('#full', root);
     const label = () => { full.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; document.body.classList.toggle('present-full', !!document.fullscreenElement); };
-    full.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
+    full.onclick = () => { full.blur(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
     label();
     document.onfullscreenchange = label;
     startClock(); // el reloj vuelve a empezar en cada pregunta
@@ -195,11 +235,23 @@ export async function present(root, { params, query }) {
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(idx - 1); }
   };
   addEventListener('keydown', onKey);
+  // En pantalla completa la barra del docente se esconde y vuelve al mover el mouse.
+  let barT = 0;
+  const onMove = () => {
+    if (!document.fullscreenElement) return;
+    document.body.classList.add('bar-on');
+    clearTimeout(barT);
+    barT = setTimeout(() => document.body.classList.remove('bar-on'), 2500);
+  };
+  addEventListener('mousemove', onMove);
   draw();
 
   return () => {
-    player?.stop(); stopClock();
+    player?.stop(); stopClock(); soltarEncaje();
     removeEventListener('keydown', onKey);
+    removeEventListener('mousemove', onMove);
+    clearTimeout(barT);
+    document.body.classList.remove('present-full', 'bar-on');
     document.body.classList.remove('presenting');
     document.querySelector('.mundo')?.remove();
     document.onfullscreenchange = null;

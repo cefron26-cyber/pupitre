@@ -307,9 +307,7 @@
 .tema-mini[data-tema="sencillo"] .tm-opts i{height:24px; border:2px solid #c9d8ee; border-radius:8px; background:#fff}
 .tema-mini .esc-fondo::before,.tema-mini .esc-fondo::after{animation:none}
 
-/* ---------- Presentar en clase: el escenario llena la pantalla ---------- */
-.present-stage .escenario.tematico{min-height:calc((100vh - 190px) / 1.3)}
-@media (max-width:900px){ .present-stage .escenario.tematico{min-height:calc(100vh - 190px)} }
+/* Presentar en clase: al final del archivo */
 
 /* ---------- Celular ---------- */
 @media (max-width:560px){
@@ -984,26 +982,26 @@ body.inmersivo:not(:has(.tematico)){background:#fff}
 /* ---------- Escenario fijo en todos los estilos (2026-11-21): márgenes según el marco de cada arte ----------
    Con el alto fijo, los márgenes grandes de los estilos con marco (pizarra, gran show, cuaderno, mural) desbordaban:
    aquí se miden en cqi (crecen con el escenario), la barra inferior queda dentro del marco y el quiz llena el espacio. */
-.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]):not(.present-stage .escenario){
+.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]){
   --pad-top:clamp(10px,2.4cqi,22px); --pad-x:clamp(14px,4cqi,40px); --barra-b:0px}
-.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]):not(.present-stage .escenario) .esc-cuerpo{
+.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]) .esc-cuerpo{
   padding:2px var(--pad-x) calc(46px + var(--barra-b))}
-.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]):not(.present-stage .escenario) .esc-barra{
+.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]) .esc-barra{
   bottom:var(--barra-b); left:var(--pad-x); right:var(--pad-x)}
-.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]):not(.present-stage .escenario) .esc-barra .esc-btns{right:0}
-.escenario.tematico:not(.inmersivo)[data-tema="pizarra"]:not(.present-stage .escenario){--pad-top:6.6cqi; --pad-x:8.5cqi; --barra-b:5.2cqi}
-.escenario.tematico:not(.inmersivo)[data-tema="concurso"]:not(.present-stage .escenario){--pad-top:4.4cqi; --pad-x:7cqi; --barra-b:3.6cqi}
-.escenario.tematico:not(.inmersivo)[data-tema="cuaderno"]:not(.present-stage .escenario){--pad-top:6.4cqi; --pad-x:6.5cqi; --barra-b:1.5cqi}
-.escenario.tematico:not(.inmersivo)[data-tema="corcho"]:not(.present-stage .escenario){--pad-top:4cqi; --pad-x:5.5cqi; --barra-b:2.6cqi}
-.escenario.tematico:not(.inmersivo)[data-tema="pixel"]:not(.present-stage .escenario){--barra-b:6.5cqi}
-.escenario.tematico:not(.inmersivo)[data-tema="oceano"]:not(.present-stage .escenario){--barra-b:1.5cqi}
+.escenario.tematico:not(.inmersivo):is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"],[data-tipo="crossword"]) .esc-barra .esc-btns{right:0}
+.escenario.tematico:not(.inmersivo)[data-tema="pizarra"]{--pad-top:6.6cqi; --pad-x:8.5cqi; --barra-b:5.2cqi}
+.escenario.tematico:not(.inmersivo)[data-tema="concurso"]{--pad-top:4.4cqi; --pad-x:7cqi; --barra-b:3.6cqi}
+.escenario.tematico:not(.inmersivo)[data-tema="cuaderno"]{--pad-top:6.4cqi; --pad-x:6.5cqi; --barra-b:1.5cqi}
+.escenario.tematico:not(.inmersivo)[data-tema="corcho"]{--pad-top:4cqi; --pad-x:5.5cqi; --barra-b:2.6cqi}
+.escenario.tematico:not(.inmersivo)[data-tema="pixel"]{--barra-b:6.5cqi}
+.escenario.tematico:not(.inmersivo)[data-tema="oceano"]{--barra-b:1.5cqi}
 /* Quiz: la pregunta arriba y las fichas ocupan el resto (en todos los estilos) */
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .stage{height:100%; display:flex; flex-direction:column}
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .stage > div{flex:1; display:flex; flex-direction:column; justify-content:center; min-height:0}
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .q-title{font-size:clamp(20px,4.6cqi,52px); margin:0 auto clamp(8px,2cqi,20px); flex:none}
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .q-title.t-largo{font-size:clamp(17px,3.4cqi,38px)}
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .options{flex:1 1 auto; max-height:60cqi; grid-auto-rows:1fr; min-height:0; gap:clamp(8px,1.8cqi,18px)}
-.escenario.tematico:not(.inmersivo)[data-tipo="quiz"]:not(.present-stage .escenario) .option{min-height:0; padding-block:6px; font-size:clamp(16px,3.6cqi,40px)}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .stage{height:100%; display:flex; flex-direction:column}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .stage > div{flex:1; display:flex; flex-direction:column; justify-content:center; min-height:0}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .q-title{font-size:clamp(20px,4.6cqi,52px); margin:0 auto clamp(8px,2cqi,20px); flex:none}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .q-title.t-largo{font-size:clamp(17px,3.4cqi,38px)}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .options{flex:1 1 auto; max-height:60cqi; grid-auto-rows:1fr; min-height:0; gap:clamp(8px,1.8cqi,18px)}
+.escenario.tematico:not(.inmersivo)[data-tipo="quiz"] .option{min-height:0; padding-block:6px; font-size:clamp(16px,3.6cqi,40px)}
 .escenario[data-tema="clasico"]:not(.inmersivo)[data-tipo="quiz"] .options{max-height:none}
 .escenario[data-tema="clasico"]:not(.inmersivo)[data-tipo="quiz"] .option{font-size:clamp(18px,4.3cqi,48px)}
 /* Videojuego: el texto blanco sobre el cielo claro lleva el contorno de sus títulos */
@@ -1022,7 +1020,6 @@ body.inmersivo:not(:has(.tematico)){background:#fff}
   --cw-alto:calc(62.5cqi - var(--pad-top, 14px) - 30px - 46px - var(--barra-b, 0px) - 14px)}
 .escenario.tematico .cw.eval{--cw-alto:calc(62.5cqi - var(--pad-top, 14px) - 30px - 46px - var(--barra-b, 0px) - 76px)}
 .escenario.tematico.inmersivo .cw{--cw-alto:calc(100dvh - 250px)}
-.present-stage .escenario.tematico .cw{--cw-alto:calc(100vh - 330px)}
 .escenario.tematico .cw-pista{grid-area:pista; text-align:left; color:var(--e-ink); font:500 clamp(20px,3.8cqi,44px)/1.15 var(--t-font); min-height:0}
 .escenario.tematico .cw-board{grid-area:tablero; width:auto}
 .escenario.tematico .cw > .fb-slot{grid-area:fb}
@@ -1307,3 +1304,69 @@ body:has(.escenario.tematico[data-tema="clasico"][data-tipo="reorder"]) .word.gh
 /* El globo ocupa todo el ancho, igual que la ventana de abajo */
 .escenario.tematico .consigna.con-ceb{max-width:640px; width:100%; box-sizing:border-box}
 .escenario.tematico[data-tema="clasico"] .stage div:has(> .q-cuenta),.escenario.tematico[data-tema="clasico"] :is(.reorder,.fill-wrap,.passage,.listen-box){box-sizing:border-box; width:100%}
+/* ==================== Presentar en clase (2026-11-28): la escena llena la pantalla ====================
+   La escena ocupa todo el espacio bajo la barra del docente (en pantalla completa, toda la pantalla) y es contenedor
+   de tamaño: quiz, ahorcado, ordenar, completar y crucigrama crecen con cqi/cqh; los demás tableros los encaja
+   present.js con zoom. Flechas y contador van dentro de la escena con los colores de su estilo. */
+.present-stage .escenario.tematico{height:100%; width:100%; min-height:0; max-width:none; aspect-ratio:auto; margin:0; border-radius:18px; container-type:size}
+.present-full .present-stage .escenario.tematico{border-radius:0}
+.present-stage .escenario.tematico .esc-cuerpo{min-height:0; overflow:auto; justify-content:safe center; scrollbar-width:thin;
+  padding-inline:max(var(--pad-x), calc(clamp(48px,4.6cqi,84px) + clamp(8px,1.4cqi,24px) + 12px)) !important;
+  padding-bottom:max(calc(46px + var(--barra-b, 0px)), 60px) !important}
+.present-stage .escenario.tematico .esc-cuerpo > .consigna{max-width:min(90%, 1100px); font-size:clamp(15px, min(1.6cqi, 3cqh), 28px); margin-bottom:clamp(8px, 2cqh, 20px)}
+.present-stage .escenario.tematico:is([data-tipo="quiz"],[data-tipo="hangman"],[data-tipo="reorder"],[data-tipo="fill"]) .stage{max-width:none}
+/* Quiz: pregunta y fichas con el alto que haya (la letra de cada ficha la ajusta player.js) */
+.present-stage .escenario.tematico[data-tipo="quiz"] .q-title{font-size:clamp(22px, min(4.8cqi, 10cqh), 96px)}
+.present-stage .escenario.tematico[data-tipo="quiz"] .q-title.t-largo{font-size:clamp(18px, min(3.4cqi, 7cqh), 68px)}
+.present-stage .escenario.tematico[data-tipo="quiz"] .options{max-height:none}
+/* Ahorcado */
+.present-stage .escenario.tematico .hm-hint{font-size:clamp(22px, min(4.2cqi, 8cqh), 76px)}
+.present-stage .escenario.tematico .hm-fig{width:min(100%, 34cqi, 58cqh)}
+.present-stage .escenario.tematico .hm-play > .hm-keys{grid-template-columns:repeat(5, clamp(34px, min(5.4cqi, 9.5cqh), 92px))}
+.present-stage .escenario.tematico .hm-key{font-size:clamp(16px, min(2.6cqi, 4.6cqh), 44px)}
+.present-stage .escenario.tematico :is(.hm-slot,.hm-sym){font-size:clamp(20px, min(4cqi, 7cqh), 68px); width:clamp(24px, min(4.4cqi, 7.6cqh), 74px)}
+/* Ordenar y completar */
+.present-stage .escenario.tematico .slots.linea{--renglon:clamp(64px, min(11cqi, 19cqh), 170px); max-width:min(94%, 1500px)}
+.present-stage .escenario.tematico :is(.slots.linea .word, .rd-punto, .word.ghost){font-size:clamp(26px, min(5cqi, 9cqh), 96px)}
+.present-stage .escenario.tematico .fill-text{font-size:clamp(26px, min(5.4cqi, 9.5cqh), 92px)}
+/* Emparejar: fichas a lo ancho y con el alto que permita la escena (10 pares caben sin achicar todo) */
+.present-stage .escenario.tematico[data-tipo="matching"] .stage{max-width:min(100%, 1500px)}
+.present-stage .escenario.tematico .match-col{gap:clamp(6px, 1.2cqh, 14px)}
+.present-stage .escenario.tematico .match-item{min-height:clamp(40px, 7cqh, 96px); padding-block:6px; font-size:clamp(16px, min(2.4cqi, 3.8cqh), 36px)}
+/* Memoria: la rejilla toma el alto de la escena y las cartas llenan cada casilla */
+.present-stage .escenario.tematico[data-tipo="memory"] .stage,.present-stage .escenario.tematico[data-tipo="wordsearch"] .stage{max-width:none}
+.present-stage .escenario.tematico .mem-grid,
+.present-stage .escenario.tematico .mem-grid:is(:has(> :nth-child(6):last-child),:has(> :nth-child(10):last-child)){
+  grid-template-columns:repeat(var(--mem-cols,4), minmax(0,1fr)); grid-auto-rows:1fr; height:calc(100cqh - 185px); max-width:1600px; margin-inline:auto; gap:clamp(8px,1.6cqh,18px)}
+.present-stage .escenario.tematico .mem-grid:has(> :nth-child(6):last-child){--mem-cols:3}
+.present-stage .escenario.tematico .mem-grid:has(> :nth-child(10):last-child){--mem-cols:5}
+.present-stage .escenario.tematico .mem-card{aspect-ratio:auto; height:100%}
+.present-stage .escenario.tematico .mem-card .front{font-size:clamp(16px, min(2.2cqi, 4.2cqh), 44px)}
+.present-stage .escenario.tematico .mem-card .back{font-size:clamp(24px, min(3cqi, 6cqh), 60px)}
+/* Sopa de letras: el tablero cuadrado mide el alto de la escena; la lista de palabras crece con él */
+.present-stage .ws-layout{grid-template-columns:auto clamp(220px, 28cqi, 480px); justify-content:center; align-items:center}
+.present-stage .ws-board{width:calc(100cqh - 230px); max-width:calc(100cqi - 2 * clamp(84px, 8cqi, 130px) - clamp(220px, 28cqi, 480px) - 40px)}
+.present-stage .ws-words{flex-direction:row; flex-wrap:wrap; align-content:center; gap:8px}
+.present-stage .ws-word{font-size:clamp(16px, min(1.8cqi, 3.2cqh), 32px); padding:.35em .7em}
+/* Crucigrama: el tablero usa el alto real de la escena */
+.present-stage .escenario.tematico .cw{--cw-alto:calc(100cqh - var(--pad-top, 14px) - 130px - var(--barra-b, 0px))}
+.present-stage .escenario.tematico .cw-grid{--cel:min(
+    calc((100cqi - 2 * clamp(84px, 8cqi, 130px) - var(--cw-pista-w, 26cqi) - 3cqi) / (var(--w) * 1.08)),
+    calc(var(--cw-alto) / (var(--h) * 1.08)), 92px)}
+/* Flechas y contador dentro de la escena, con los colores de su estilo */
+.present-arrow{position:absolute; top:50%; z-index:9; width:clamp(48px,4.6cqi,84px); height:auto; aspect-ratio:1; translate:0 -50%; padding:0; border:0; border-radius:50%;
+  display:grid; place-items:center; cursor:pointer; background:var(--acc, #2f6fdb); color:var(--acc-ink, #fff);
+  box-shadow:var(--acc-sh, 0 4px 0 #1d4fa8), 0 8px 20px rgba(0,0,0,.22); transition:transform .12s ease, opacity .2s ease}
+.present-arrow svg{width:52%; height:52%}
+.present-arrow.prev{left:clamp(8px,1.4cqi,24px)}
+.present-arrow.next{right:clamp(8px,1.4cqi,24px)}
+.present-arrow:hover:not(:disabled){transform:scale(1.08)}
+.present-arrow:active:not(:disabled){transform:scale(.94)}
+.present-arrow:focus-visible{outline:4px solid #fff; outline-offset:3px}
+.present-arrow:disabled{opacity:0; pointer-events:none}
+.escenario[data-tema="pixel"] .present-arrow{border-radius:0}
+.escenario[data-tema="clasico"] .present-arrow{background:#2c3ec8; color:#fff; box-shadow:inset 0 -5px 0 rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.18); border-radius:10px}
+.present-count{position:absolute; left:50%; bottom:calc(var(--barra-b, 0px) + clamp(10px, 2cqh, 22px)); translate:-50% 0; z-index:8; pointer-events:none;
+  padding:6px 16px; border-radius:999px; background:var(--hud-bg, rgba(255,255,255,.9)); color:var(--hud-ink, #16213d);
+  font:600 clamp(15px, min(1.5cqi, 2.8cqh), 24px)/1 var(--t-font, var(--font)); font-variant-numeric:tabular-nums}
+.escenario[data-tema="pixel"] .present-count{border-radius:0}
