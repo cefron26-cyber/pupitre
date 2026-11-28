@@ -2,6 +2,7 @@
 // (se guarda en el progreso, así que recargar no lo cambia). Cada palabra se revisa al completarla (en evaluación, al final).
 import { evalMode, neutralFb, el, esc, icons, shuffle } from '../ui.js';
 import { letras } from './wordsearch.js';
+import { audio, tone, noise, vary } from '../sfx.js';
 
 const MIN = 3, MAX = 15, LARGO = 15;
 const valida = s => /^[\p{L}\s'-]+$/u.test(s.trim());
@@ -269,19 +270,60 @@ export default {
       }
       inp.value = t; inp.dispatchEvent(new Event('input'));
     };
+    // Clic de tecla sintetizado (sin archivos): golpe corto de ruido + un "toc" grave; borrar suena más bajo.
+    const silencio = () => { try { return localStorage.getItem('plat.sonido') === 'off'; } catch { return false; } };
+    const sonarTecla = borrar => {
+      if (silencio()) return;
+      try {
+        if (!audio()) return;
+        noise(.03, { filter: 'bandpass', freq: vary(borrar ? 1300 : 2300, .08), q: 1.4, vol: .14, a: .001 });
+        tone(vary(borrar ? 210 : 340, .05), .045, { type: 'triangle', vol: .09, a: .001, to: borrar ? 140 : 220 });
+      } catch { /* sin sonido */ }
+    };
+    // Globo con la letra en grande sobre la tecla (como en los teclados de celular).
+    const globo = (b, t) => {
+      let g = teclado.querySelector('.cwt-globo');
+      if (!g) { g = el('<span class="cwt-globo" aria-hidden="true"></span>'); teclado.append(g); }
+      const kr = teclado.getBoundingClientRect(), r = b.getBoundingClientRect();
+      g.textContent = t;
+      g.style.left = (r.left - kr.left + r.width / 2) + 'px';
+      g.style.top = (r.top - kr.top) + 'px';
+      g.style.setProperty('--w', r.width + 'px');
+      g.classList.remove('ver'); void g.offsetWidth; g.classList.add('ver');
+    };
     const quitarTeclado = () => { teclado?.remove(); teclado = null; bloquearScroll(null, false); };
     const mostrarTeclado = d => {
       if (!teclado) {
         teclado = el('<div class="cw-teclado" data-no-i18n role="group" aria-label="Teclado"></div>');
         document.body.append(teclado);
         // pointerdown + preventDefault: la casilla no pierde el foco y la tecla responde al instante.
+        // Como un teclado de celular: la tecla se hunde mientras se sostiene, sale un globo con la letra,
+        // suena un clic suave y vibra un poco. Borrar sostenido sigue borrando.
+        let repetir = null, soltarEn = 0, pulsos = 0, sostenida = null;
+        const soltar = () => {
+          clearTimeout(repetir); clearInterval(repetir); repetir = null; sostenida = null;
+          // Solo se sueltan las teclas pulsadas hasta ahora (al escribir rápido no se corta la animación de la siguiente).
+          const espera = Math.max(0, soltarEn - Date.now()), ps = [...(teclado?.querySelectorAll('.pulsada') || [])], n = ++pulsos;
+          setTimeout(() => {
+            ps.forEach(x => { if (x !== sostenida) x.classList.remove('pulsada'); });
+            if (n === pulsos) teclado?.querySelector('.cwt-globo')?.classList.remove('ver');
+          }, espera);
+        };
         teclado.addEventListener('pointerdown', e => {
           e.preventDefault();
           const b = e.target.closest('[data-t]');
           if (!b) return;
-          b.classList.add('pulsada'); setTimeout(() => b.classList.remove('pulsada'), 110);
-          tecla(b.dataset.t);
+          soltar(); pulsos++;
+          b.classList.add('pulsada'); sostenida = b;
+          soltarEn = Date.now() + 90; // que la animación se alcance a ver aunque el toque sea muy rápido
+          const t = b.dataset.t;
+          if (t !== 'borrar') globo(b, t);
+          sonarTecla(t === 'borrar');
+          try { navigator.vibrate?.(t === 'borrar' ? 14 : 9); } catch { /* sin vibración */ }
+          tecla(t);
+          if (t === 'borrar') repetir = setTimeout(() => { repetir = setInterval(() => { sonarTecla(true); tecla('borrar'); }, 95); }, 420);
         });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => teclado.addEventListener(ev, soltar));
         const limpiar = () => setTimeout(() => { if (!root.isConnected) { quitarTeclado(); removeEventListener('hashchange', limpiar); } });
         addEventListener('hashchange', limpiar);
       }
