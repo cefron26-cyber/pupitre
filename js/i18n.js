@@ -51,6 +51,20 @@ const EXACT = {
   '¡Casi lo logras!': 'Almost there!', '¡Sigue practicando!': 'Keep practicing!', 'Escucha el audio': 'Listen to the audio',
   'Más lento': 'Slower', 'Toca el cofre para abrirlo': 'Tap the chest to open it', '¡Toca el cofre!': 'Tap the chest!',
   '¡Pulsa para abrir!': 'Tap to open!',
+  // Cofre (chest.js) y reacciones de Cebollo en las actividades (cebollo.js EMOTES) (2026-11-28)
+  '¡Otra vez!': 'Again!', '¡Una vez más!': 'One more time!', '¡¿LEGENDARIO?!': 'LEGENDARY?!', '¡¿Épico?!': 'Epic?!',
+  '¡Genial!': 'Awesome!', 'Cerrar': 'Close', 'Luego': 'Later', 'Ponérsela': 'Put it on', 'Nueva ropa para Cebollo.': 'New clothes for Cebollo.',
+  '¡Bien hecho!': 'Well done!', '¡Así se hace!': 'That’s the way!', 'Ay, casi…': 'Oh, almost…', '¡Lo lograste!': 'You did it!', '¡Grr!': 'Grr!',
+  '¡Terminaste!': 'You finished!', '¡Ganado!': 'Won!', '¡Reto superado!': 'Challenge complete!', '¡Reto terminado!': 'Challenge over!',
+  '¡Casi! Inténtalo otra vez': 'Almost! Try again', '¡Se acabó el tiempo!': 'Time’s up!', 'Premio exclusivo del reto.': 'Exclusive challenge prize.',
+  // Globos de Cebollo en su cuarto (views/cuarto.js); las frases que ya están en inglés no cambian
+  '¿Practicamos inglés hoy?': 'Shall we practice English today?', '¡Me gusta mi cuarto!': 'I like my room!', '¡Tú puedes!': 'You can do it!',
+  '¿Me compras una planta?': 'Will you buy me a plant?', '¡Me encanta!': 'I love it!', '¡Qué estilo!': 'So stylish!', '¡Gracias!': 'Thanks!',
+  '¡Qué bonito!': 'So pretty!', '¡Qué acogedor!': 'So cozy!', '¡Buenos días!': 'Good morning!', '¡Hola, pececitos!': 'Hi, little fish!',
+  '¡Crece, plantita!': 'Grow, little plant!', '¡A redecorar!': 'Time to redecorate!', '¡Quedó genial!': 'It looks great!',
+  '¡Todo en su lugar!': 'Everything in its place!', '¡Al revés!': 'Upside down!', '¡Así se ve mejor!': 'That looks better!',
+  '¡Sobre la mesa!': 'On the table!', '¡Cheese!': 'Cheese!', '¡Qué buena foto!': 'Great photo!', '¿Qué me pongo?': 'What should I wear?',
+  '¡Así estoy cómodo!': 'I’m comfy like this!',
   // Juegos (catálogo de views/juegos.js)
   'Verbos: presente, pasado y participio': 'Verbs: present, past and past participle',
   'Corta la fruta con el verbo correcto antes de que caiga. Evita las podridas y las bombas.': 'Slice the fruit with the right verb before it falls. Avoid the rotten ones and the bombs.',
@@ -81,7 +95,10 @@ const EXACT = {
 const MESES = { ene: 'Jan', feb: 'Feb', mar: 'Mar', abr: 'Apr', may: 'May', jun: 'Jun', jul: 'Jul', ago: 'Aug', sep: 'Sep', oct: 'Oct', nov: 'Nov', dic: 'Dec' };
 // Patrones con números o nombres.
 const PATTERNS = [
-  [/^Hola, (.+)$/, 'Hi, $1'],
+  [/^Hola, (.+)$/, 'Hi, $1'], [/^¡Hola, (.+)!$/, 'Hello, $1!'],
+  [/^Hay (\d+) listos$/, '$1 are ready'],
+  [/^¡(.+) es tuyo!$/, (m, r) => `${EXACT[r] || r} is yours!`], [/^¡Ganaste (.+)!$/, (m, r) => `You won ${EXACT[r] || r}!`],
+  [/^¡Subiste al nivel (\d+)!$/, 'You reached level $1!'],
   [/^Periodo (\d+)$/, 'Term $1'],
   [/^Periodo (\d+) · (\d+) misi(?:ón|ones)$/, (m, a, b) => `Term ${a} · ${b} ${b === '1' ? 'mission' : 'missions'}`],
   [/^Periodo (\d+) · Hiciste todo$/, 'Term $1 · All done'],
