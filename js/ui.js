@@ -199,7 +199,7 @@ export function headerHTML({ school = {}, user, nav = [], active = '', xp = null
             <button type="button" id="reset-demo" class="danger-txt">Reiniciar demo</button>
             <button type="button" id="logout">Salir</button>
           </div></details>` : `
-        <div class="user-name"><b>${esc(user.name)}</b>Estudiante</div>
+        <div class="user-name"><b>${esc(user.name)}</b></div>
         <a class="visitar-cebollo ${active === 'cebollo' ? 'active' : ''}" href="#/s/cuarto" title="Cebollo" aria-label="Cebollo: cuarto y colección" ${active === 'cebollo' ? 'aria-current="page"' : ''}>
           <span class="vc-ceb" aria-hidden="true"><span class="vc-halo"></span>${student?.ceb || '<img src="img/cebollo/emotes/sonrisa.webp" alt="">'}</span></a>
         <details class="more ajustes-menu"><summary class="ajustes-btn" aria-label="Configuración" title="Configuración">${icons.gear}</summary>
@@ -278,5 +278,6 @@ document.addEventListener('toggle', e => {
 
 // Pestaña "Cebollo" (2026-11-28): Cuarto y Colección son una sola sección; estos dos botones cambian entre ellas.
 // Van dentro de una ventana con el título "Cebollo", igual en las dos páginas (la de Colección no lleva otro título visible).
-export const cebolloTabs = activo => `<nav class="ceb-tabs" aria-label="Cebollo"><b class="ceb-titulo" aria-hidden="true">Cebollo</b>${[['cuarto', 'Cuarto', '#/s/cuarto'], ['coleccion', 'Colección', '#/s/collection']]
-  .map(([k, t, h]) => `<a href="${h}" class="${k === activo ? 'active' : ''}" ${k === activo ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+// extra: lo que va junto al título (en Colección: avance, monedas y la "i"), para que nada quede suelto sobre el cielo.
+export const cebolloTabs = (activo, extra = '') => `<div class="ceb-tabs"><b class="ceb-titulo" aria-hidden="true">Cebollo</b>${extra}<nav class="ceb-nav" aria-label="Cebollo">${[['cuarto', 'Cuarto', '#/s/cuarto'], ['coleccion', 'Colección', '#/s/collection']]
+  .map(([k, t, h]) => `<a href="${h}" class="${k === activo ? 'active' : ''}" ${k === activo ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav></div>`;

@@ -228,18 +228,18 @@ export async function collection(root, { user }) {
       <div class="rt-prev">${kind === 'ropa' ? rewardPreview({ ...r, kind }, 64) : backgroundSwatch(r.id)}${has ? '' : `<span class="rt-lock">${icons.lock}</span>`}</div>
       <b class="rt-name">${esc(r.name)}</b>
       <span class="rt-rarity">${RARITY[r.rarity].label}</span>
-      ${has ? (using ? '<span class="rt-using">En uso</span>' : `<button class="btn sm ghost" data-kind="${kind}" data-id="${r.id}">Usar</button>`)
+      ${has ? (using ? `<span class="rt-using">${icons.check}En uso</span>` : `<button class="btn sm ghost" data-kind="${kind}" data-id="${r.id}">Usar</button>`)
         : comprable(r) ? `<button class="btn sm rt-comprar ${saldo < precioDe(r) ? 'caro' : ''}" data-comprar="${r.id}" aria-label="Comprar ${esc(r.name)} por ${precioDe(r)} monedas">${moneda(18)}${precioDe(r)}</button>`
         : `<span class="small muted">${r.free ? '' : r.source === 'reto' ? `Supera el reto ${esc(RETOS.find(x => x.reward === r.id)?.name || '')}` : diasRacha(r.id, periodo) ? `${icons.flame} ${diasRacha(r.id, periodo)} días de racha` : 'Sale del cofre'}</span>`}
     </li>`;
   };
   const count = list => list.filter(r => owned.has(r.id)).length;
   const tot = ROPA.length + BACKGROUNDS.length, mine = count(ROPA) + count(BACKGROUNDS);
-  root.innerHTML = `${cebolloTabs('coleccion')}<div class="page-head"><div><h1 class="sr-only">Mi colección</h1>
+  root.innerHTML = `<h1 class="sr-only">Mi colección</h1>${cebolloTabs('coleccion', `<div class="ceb-extra">
       <div class="coll-prog"><div class="progress"><i style="width:${Math.round(mine / tot * 100)}%"></i></div><b>${mine}/${tot}</b></div>
-      <div class="coll-monedas" role="status" aria-label="${saldo} monedas" title="Monedas">${moneda(24)}<b>${saldo}</b></div></div>
-      <details class="info-tip dark"><summary aria-label="Qué puede salir del cofre">i</summary><p>Cada actividad que terminas te da un cofre (hasta ${CHESTS_PER_DAY} al día). Premios del cofre: ${odds()}. Si te sale uno repetido, ganas monedas. Con monedas puedes comprar los premios raros, épicos y legendarios que te falten. Algunos solo se ganan en los <a href="#/s/retos">Retos</a>, y en cada periodo hay ropa que se gana con 5, 10, 15 y 20 días de racha.</p></details>
-      ${state === 'ready' ? '<button class="btn chest-open" id="open-chest">Abrir cofre</button>' : ''}</div>
+      <div class="coll-monedas" role="status" aria-label="${saldo} monedas" title="Monedas">${moneda(24)}<b>${saldo}</b></div>
+      <details class="info-tip dark"><summary aria-label="Qué puede salir del cofre">i</summary><p>Cada actividad que terminas te da un cofre (hasta ${CHESTS_PER_DAY} al día). Premios del cofre: ${odds()}. Si te sale uno repetido, ganas monedas. Con monedas puedes comprar los premios raros, épicos y legendarios que te falten. Algunos solo se ganan en los <a href="#/s/retos">Retos</a>, y en cada periodo hay ropa que se gana con 5, 10, 15 y 20 días de racha.</p></details></div>`)}
+      ${state === 'ready' ? '<div class="page-head"><button class="btn chest-open" id="open-chest">Abrir cofre</button></div>' : ''}
     <div class="card"><h2>Ropa de Cebollo <span class="small muted">${count(ROPA)}/${ROPA.length}</span></h2>
       <p class="small muted" style="margin-top:-6px">Vístelo en el armario de <a href="#/s/cuarto">su cuarto</a>.</p>
       ${Object.entries(SLOTS).map(([k, t]) => `<h3 class="coll-sub">${t}</h3><ul class="reward-grid">${ROPA.filter(r => r.slot === k).map(r => tile(r, 'ropa')).join('')}</ul>`).join('')}</div>

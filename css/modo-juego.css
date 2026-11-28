@@ -408,16 +408,36 @@
   text-shadow:3px 0 0 var(--t-tsh),-3px 0 0 var(--t-tsh),0 3px 0 var(--t-tsh),0 -3px 0 var(--t-tsh),
     2px 2px 0 var(--t-tsh),-2px 2px 0 var(--t-tsh),2px -2px 0 var(--t-tsh),-2px -2px 0 var(--t-tsh),3px 5px 0 rgba(10,4,40,.22)}
 
-/* ---------- Colección (2026-11-28, pedido del docente) ----------
-   Sin la franja de color debajo de cada objeto: cada uno va sobre un fondo pastel del color de su rareza (azul común,
-   verde rara, morado épica, dorado legendaria). "Usar" sin las esquinas recortadas que lo hacían ver entre corchetes. */
-:root[data-modo="juego"] .reward-tile{border:0; border-radius:16px; box-shadow:none;
-  background:color-mix(in srgb,var(--rc),#fff 80%)}
-:root[data-modo="juego"] .reward-tile.locked{background:color-mix(in srgb,var(--rc),#fff 90%)}
+/* ---------- Colección (2026-11-28, v2 tras la revisión externa; la v1 pastel quedó en el commit c34622c) ----------
+   Cada objeto es una ventana pixel con el color del fondo, como el resto del modo juego. Dentro, una casilla hundida
+   tipo inventario; la rareza se ve SOLO en el marco de esa casilla (azul común, verde rara, morado épica, dorado
+   legendaria) y en el nombre de la rareza. Sin franja de color debajo (pedido anterior del docente).
+   "Usar": bloque azul tinta relleno, sin borde blanco con esquinas recortadas (se veía entre corchetes). */
+:root[data-modo="juego"] .reward-grid{gap:12px}
+:root[data-modo="juego"] .reward-tile{border:0; border-radius:0; clip-path:var(--px-step); padding:12px 10px 14px;
+  background:var(--px-fondo); box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 6px 0 var(--px-luz), inset 0 -7px 0 var(--px-sombra)}
+:root[data-modo="juego"] .reward-tile .rt-prev{width:84px; height:84px; margin-bottom:6px; clip-path:var(--px-step);
+  background:color-mix(in srgb,var(--rc),#fff 86%);
+  box-shadow:inset 0 0 0 3px var(--rc), inset 0 6px 0 color-mix(in srgb,var(--rc),#000 12%)}
+:root[data-modo="juego"] .reward-tile.locked .rt-prev{background:color-mix(in srgb,var(--t-inn),#fff 20%);
+  box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--rc),#fff 35%), inset 0 6px 0 color-mix(in srgb,var(--t-inn),#000 10%)}
+:root[data-modo="juego"] .reward-tile .rt-prev .bg-swatch{width:72px; height:72px; border-radius:0}
+:root[data-modo="juego"] .reward-tile .rt-lock{border-radius:0; clip-path:var(--px-step); background:var(--ink); right:4px; bottom:4px}
+:root[data-modo="juego"] .reward-tile .rt-name{color:var(--ink)}
 :root[data-modo="juego"] .reward-tile .rt-rarity{color:color-mix(in srgb,var(--rc),#000 45%)}
-:root[data-modo="juego"] .main .reward-tile .btn{clip-path:none; border-radius:10px; min-width:96px}
-:root[data-modo="juego"] .main .reward-tile .btn.ghost{background:#fff; color:#1f3a68; box-shadow:0 2px 0 rgba(22,33,61,.12)}
-:root[data-modo="juego"] .main .reward-tile .btn.ghost:active{transform:translateY(2px); box-shadow:none}
+/* Legendaria: la casilla brilla con un destello en escalones, como el cofre listo */
+:root[data-modo="juego"] .reward-tile.rr-legendary .rt-prev{overflow:hidden}
+:root[data-modo="juego"] .reward-tile.rr-legendary.has .rt-prev::after{content:""; position:absolute; top:-20%; bottom:-20%; left:-40%; width:30%;
+  background:linear-gradient(90deg,transparent 0 20%,rgba(255,255,255,.6) 20% 80%,transparent 80%); transform:skewX(-24deg);
+  animation:oro-destello 3.4s steps(14) infinite; pointer-events:none}
+@media (prefers-reduced-motion:reduce){ :root[data-modo="juego"] .reward-tile.rr-legendary .rt-prev::after{animation:none} }
+/* Botones: azul tinta relleno con las esquinas pixel (el relleno no deja ver corchetes) */
+:root[data-modo="juego"] .main .reward-tile .btn{min-width:96px; border-radius:0; clip-path:var(--px-step); background:#1f3a68; color:#fff;
+  box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+:root[data-modo="juego"] .main .reward-tile .btn.ghost{background:#1f3a68; color:#fff; box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+:root[data-modo="juego"] .main .reward-tile .btn:active{transform:translateY(2px); box-shadow:inset 0 -2px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+:root[data-modo="juego"] .reward-tile .rt-using{min-height:32px; padding:0 12px; clip-path:var(--px-step); color:var(--ink);
+  background:var(--hd-chip); box-shadow:inset 0 -3px 0 var(--px-borde)}
 
 /* ---------- Encabezado y ventana de la racha como ventana pixel (2026-11-28, pedido del docente) ----------
    Sin la losa blanca ni la sombra de color: la misma ventana pixel de las tarjetas (--px-*), que toma los colores del
@@ -482,7 +502,7 @@
   background:#fff; box-shadow:92px 4px 0 #fff, 100px 48px 0 #fff, 6px 58px 0 #fff, 40px 0 0 rgba(255,255,255,.7);
   animation:oro-chispas 1.6s steps(1) infinite}
 /* Destello que cruza (Diamante y Leyenda) */
-:root[data-modo="juego"] .rk-rangos li:is(.rr-5,.rr-6)::after{content:""; position:absolute; z-index:1; top:-20%; bottom:-20%; left:-40%; width:30%;
+:root[data-modo="juego"] .rk-rangos li:is(.rr-5,.rr-6)::after{content:""; position:absolute; z-index:1; top:-20%; bottom:48%; left:-40%; width:30%;
   background:linear-gradient(90deg,transparent 0 20%,rgba(255,255,255,.55) 20% 40%,rgba(255,255,255,.9) 40% 60%,rgba(255,255,255,.55) 60% 80%,transparent 80%);
   transform:skewX(-24deg); animation:oro-destello 3.2s steps(16) infinite; pointer-events:none}
 /* Leyenda: casilla oscura del color del rango, letra clara y marco dorado */
@@ -510,22 +530,29 @@
 :root[data-modo="juego"] .chest-dots i.listo{background:var(--px-borde); box-shadow:0 0 0 3px color-mix(in srgb,var(--px-borde),transparent 60%)}
 :root[data-modo="juego"] .chest-dots i.abierto{background:color-mix(in srgb,var(--px-borde),#000 25%); box-shadow:none}
 
-/* Pestaña Cebollo: ventana con el título "Cebollo" y los botones Cuarto | Colección (igual en las dos páginas) */
-.ceb-tabs{display:flex; align-items:center; gap:8px; margin:0 0 var(--sp-4); padding:10px 12px 12px 18px}
-.ceb-titulo{margin-right:auto; font-size:20px; color:var(--ink)}
-.ceb-tabs a{padding:9px 18px; font-weight:700; font-size:15px; text-decoration:none; color:var(--ink)}
-:root[data-modo="juego"] .ceb-tabs{background:var(--px-fondo); clip-path:var(--px-step); box-shadow:var(--px-marco)}
+/* Sección Cebollo: ventana con el título "Cebollo", lo de la página (en Colección: avance, monedas, "i") y los botones
+   Cuarto | Colección. Mismo ancho en las dos páginas, para que nada salte al cambiar. El panel va en ::before para que
+   el clip-path no corte la burbuja de la "i". */
+.ceb-tabs{position:relative; isolation:isolate; z-index:6; display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:0 0 var(--sp-4); padding:10px 12px 12px 18px}
+.ceb-titulo{font-size:20px; color:var(--ink)}
+.ceb-extra{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.ceb-extra .coll-prog{width:min(220px,50vw); margin:0}
+.ceb-extra .coll-monedas{margin:0}
+.ceb-extra .info-tip{position:relative; top:auto; right:auto}
+.ceb-extra .info-tip[open] > p{left:0; right:auto; top:36px}
+.ceb-nav{display:flex; gap:8px; margin-left:auto}
+.ceb-nav a{padding:9px 18px; font-weight:700; font-size:15px; text-decoration:none; color:var(--ink)}
+:root[data-modo="juego"] .ceb-tabs::before{content:""; position:absolute; inset:0; z-index:-1; background:var(--px-fondo);
+  clip-path:var(--px-step); box-shadow:var(--px-marco)}
 :root[data-modo="juego"] .ceb-titulo{font-family:"Fredoka","Trebuchet MS",sans-serif; font-weight:600}
-:root[data-modo="juego"] .ceb-tabs a{background:var(--px-fondo); clip-path:var(--px-step);
+:root[data-modo="juego"] .ceb-extra .coll-prog b{color:var(--ink); text-shadow:none}
+:root[data-modo="juego"] .ceb-nav a{background:var(--px-fondo); clip-path:var(--px-step);
   box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -6px 0 var(--px-sombra)}
-:root[data-modo="juego"] .ceb-tabs a:hover{background:var(--px-luz)}
-:root[data-modo="juego"] .ceb-tabs a.active{background:#1f3a68; color:#fff; box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
-/* En el Cuarto, la ventana de arriba mide lo mismo que el cuarto, y el cuarto se achica lo que ella ocupa de alto
-   (misma fórmula que .cuarto-escena en estudiante.css, con 76 px más de encabezado). */
+:root[data-modo="juego"] .ceb-nav a:hover{background:var(--px-luz)}
+:root[data-modo="juego"] .ceb-nav a.active{background:#1f3a68; color:#fff; box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
+/* El cuarto, debajo, se achica lo que ocupa la ventana de alto (misma fórmula que .cuarto-escena, 76 px más) */
 @media (min-width:561px){
-  :root[data-modo="juego"] .ceb-tabs:has(+ .cuarto-escena),:root[data-modo="juego"] .ceb-tabs + .cuarto-escena{
-    --cu-w:min(100vw - 32px, 1400px, (100dvh - 228px) * 4 / 3); width:var(--cu-w); min-width:min(100%, 520px);
-    margin-left:calc(50% - var(--cu-w) / 2); margin-right:calc(50% - var(--cu-w) / 2); box-sizing:border-box}
+  :root[data-modo="juego"] .ceb-tabs + .cuarto-escena{--cu-w:min(100vw - 32px, 1400px, (100dvh - 228px) * 4 / 3)}
 }
 
 /* Rangos: las 6 casillas reparten todo el ancho (antes quedaban pegadas a la izquierda) */
@@ -546,3 +573,26 @@
 .app-header .vc-ceb{width:38px; height:38px}
 .app-header .vc-ceb > :is(img,.ceb-mini){width:38px; height:38px}
 :root[data-modo="juego"] .app-header .visitar-cebollo.active{box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 -3px 0 var(--px-borde)}
+
+
+/* Ajustes de la tercera revisión (2026-11-28) */
+/* "En uso": del mismo tamaño que "Usar", con un visto, en el color del fondo */
+:root[data-modo="juego"] .reward-tile .rt-using{display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  min-width:96px; min-height:32px; font-weight:800}
+:root[data-modo="juego"] .reward-tile .rt-using svg{width:15px; height:15px}
+/* Cebollo del encabezado: marcado (bloque del color del marco) mientras el niño está en su sección */
+:root[data-modo="juego"] .app-header .visitar-cebollo.active{background:var(--px-borde);
+  box-shadow:inset 0 -4px 0 color-mix(in srgb,var(--px-borde),#000 25%), inset 0 3px 0 color-mix(in srgb,var(--px-borde),#fff 35%)}
+
+/* Ajustes de la revisión final (2026-11-28) */
+/* Etiquetas que quedaban redondas ("Nivel 2" de Retos, contador de "Después", "+320 XP", estados de las misiones): pixel */
+:root[data-modo="juego"] :is(.badge,.mision-xp,.task-group > span){border-radius:0; clip-path:var(--px-step)}
+/* Cuarto: va dentro de una ventana del mismo ancho que la ventana "Cebollo" de arriba, con el cuarto centrado */
+@media (min-width:561px){
+  :root[data-modo="juego"] .ceb-tabs + .cuarto-escena{--cu-w:min(100vw - 64px, 1020px, (100dvh - 256px) * 4 / 3);
+    width:auto; min-width:0; margin:0; padding:14px}
+  :root[data-modo="juego"] .ceb-tabs + .cuarto-escena::before{content:""; position:absolute; inset:0; z-index:-1;
+    background:var(--px-fondo); clip-path:var(--px-step); box-shadow:var(--px-marco)}
+  :root[data-modo="juego"] .ceb-tabs + .cuarto-escena .cuarto{width:var(--cu-w); margin:0 auto}
+  :root[data-modo="juego"] .ceb-tabs + .cuarto-escena .cu-barra{top:26px; right:calc((100% - var(--cu-w)) / 2 + 12px)}
+}
