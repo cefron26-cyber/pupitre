@@ -174,6 +174,10 @@ export default {
     const claves = p => celdas(p).map(([r, c]) => r + ',' + c);
     const bloqueada = k => W.some((p, w) => st.estado[w] && claves(p).includes(k));
     const palabraEn = (k, d) => W.find(p => p.dir === d && claves(p).includes(k));
+    // Palabra pendiente (no resuelta ni revelada) que pasa por k en el sentido d.
+    const libreEn = (k, d) => { const p = palabraEn(k, d); return p && !st.estado[W.indexOf(p)] ? p : null; };
+    // Sentido al tocar k: el actual si su palabra está pendiente; si no, el otro (en un cruce, gana la palabra pendiente).
+    const sentidoPara = (k, d) => libreEn(k, d) || !libreEn(k, d === 'h' ? 'v' : 'h') ? d : (d === 'h' ? 'v' : 'h');
     const ordenadas = () => W.map((p, w) => ({ p, w })).sort((a, b) => a.p.n - b.p.n || (a.p.dir === 'h' ? -1 : 1));
 
     let dir = 'h', cur = null, ocupado = false; // casilla y sentido activos; ocupado = animando una revisión
@@ -463,14 +467,16 @@ export default {
         if (zoom) { cur = k; if (document.activeElement === inp) setTimeout(resaltar); return; } // dentro de la misma palabra: solo mueve el cursor
         zoom = true;
         // Segundo toque en la misma casilla: cambia de sentido (si hay palabra en el otro).
-        if (cur === k) { const otro = dir === 'h' ? 'v' : 'h'; if (palabraEn(k, otro)) dir = otro; }
+        // Nunca se elige una palabra ya resuelta: en un cruce, gana la pendiente.
+        if (cur === k) { const otro = dir === 'h' ? 'v' : 'h'; if (libreEn(k, otro)) dir = otro; }
         else if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h';
+        dir = sentidoPara(k, dir);
         // El zoom (que mueve el tablero) se aplica al recibir el foco, no aquí: si el tablero se moviera bajo el dedo,
         // el toque caería en otra casilla y no se abriría el teclado.
         cur = k; if (document.activeElement === inp) setTimeout(resaltar);
       });
       inp.addEventListener('focus', () => {
-        if (ignorar === k) { ignorar = null; if (cur && inputs[cur]) inputs[cur].focus({ preventScroll: true }); else inp.blur(); return; } if (cur !== k) { cur = k; if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h'; } resaltar(); inp.select(); });
+        if (ignorar === k) { ignorar = null; if (cur && inputs[cur]) inputs[cur].focus({ preventScroll: true }); else inp.blur(); return; } if (cur !== k) { cur = k; if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h'; dir = sentidoPara(k, dir); } resaltar(); inp.select(); });
       // Varias letras de una vez (pegar, autocompletar del celular): se reparten en las casillas siguientes.
       inp.addEventListener('input', () => {
         if (ocupado) { inp.value = st.letters[k] || ''; return; }
