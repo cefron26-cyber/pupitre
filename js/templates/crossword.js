@@ -173,6 +173,9 @@ export default {
     const ordenadas = () => W.map((p, w) => ({ p, w })).sort((a, b) => a.p.n - b.p.n || (a.p.dir === 'h' ? -1 : 1));
 
     let dir = 'h', cur = null, ocupado = false; // casilla y sentido activos; ocupado = animando una revisión
+    // Zoom (2026-11-28, pedido del docente): en el celular las casillas quedan chicas; al tocar una, el tablero se
+    // acerca a la palabra activa y, al terminarla (o al tocar fuera), vuelve a su lugar.
+    let zoom = false;
     const inputs = {};
     let grid = null, pista = null;
 
@@ -212,6 +215,8 @@ export default {
         grid.append(cell);
       }
       wrap.querySelector('[data-check]')?.addEventListener('click', comprobar);
+      // Tocar fuera del tablero también lo devuelve a su lugar.
+      wrap.addEventListener('pointerdown', e => { if (zoom && !e.target.closest('.cw-cell')) { zoom = false; encuadrar(false); } });
       root.append(wrap);
       pintarEstado();
       if (st.checked) { Object.values(inputs).forEach(i => { i.readOnly = true; }); marcarResultado(); showFeedback(); return; }
@@ -243,6 +248,28 @@ export default {
         if (pista.textContent !== texto) { pista.textContent = texto; pista.style.animation = 'none'; void pista.offsetWidth; pista.style.animation = ''; }
       }
       if (cur && inputs[cur]) inputs[cur].parentElement.classList.add('cur');
+      encuadrar(zoom && p);
+    };
+    // Acerca el tablero a la palabra p (o lo deja como estaba si p es falso). Solo si las casillas son chicas.
+    const encuadrar = p => {
+      if (!grid) return;
+      const cel = inputs[Object.keys(inputs)[0]]?.parentElement.offsetWidth || 0;
+      const G = grid.offsetWidth, H = grid.offsetHeight;
+      let t = '';
+      if (p && cel && cel < 40) {
+        const cs = claves(p).map(k => inputs[k].parentElement);
+        const x0 = Math.min(...cs.map(c => c.offsetLeft)), y0 = Math.min(...cs.map(c => c.offsetTop));
+        const x1 = Math.max(...cs.map(c => c.offsetLeft + c.offsetWidth)), y1 = Math.max(...cs.map(c => c.offsetTop + c.offsetHeight));
+        const m = cel * 1.4; // aire alrededor de la palabra (para el número y la marca)
+        const z = Math.min(46 / cel, G / (x1 - x0 + 2 * m), H / (y1 - y0 + 2 * m), 2.6);
+        if (z > 1.12) {
+          const lim = (v, min) => Math.min(0, Math.max(min, v));
+          const tx = lim(G / 2 - z * (x0 + x1) / 2, G - z * G), ty = lim(H / 2 - z * (y0 + y1) / 2, H - z * H);
+          t = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
+        }
+      }
+      grid.style.transform = t;
+      grid.classList.toggle('zoom', !!t);
     };
     const enfocar = (k, foco = true) => {
       if (!inputs[k]) return;
@@ -275,6 +302,7 @@ export default {
     const conectar = inp => {
       const k = inp.dataset.k;
       inp.addEventListener('pointerdown', () => {
+        zoom = true;
         // Segundo toque en la misma casilla: cambia de sentido (si hay palabra en el otro).
         if (cur === k) { const otro = dir === 'h' ? 'v' : 'h'; if (palabraEn(k, otro)) dir = otro; }
         else if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h';
@@ -394,6 +422,7 @@ export default {
     // Después de resolver (o revelar) una palabra: se "aleja" y pasa a la siguiente, o termina.
     const despues = () => {
       grid.classList.remove('activa');
+      zoom = false; encuadrar(false); // terminó la palabra: el tablero vuelve a su lugar
       if (resueltas() >= total) { cur = null; resaltar(); pista.classList.add('fin'); return setTimeout(terminar, 1100); }
       setTimeout(() => { if (root.isConnected) siguiente(document.activeElement?.closest?.('.cw-grid') != null || matchMedia('(pointer:fine)').matches); }, 900);
     };
