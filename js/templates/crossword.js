@@ -321,7 +321,7 @@ export default {
         if (conTeclado) {
           const kTop = teclado.offsetTop, kRight = teclado.offsetLeft + teclado.offsetWidth; // sin transform (animación)
           F = { top: Math.max(vTop, pista.getBoundingClientRect().bottom) + 8, bottom: (p.dir === 'h' ? kTop : vBot) - 8,
-            left: p.dir === 'v' ? kRight + 4 : 8, right: document.documentElement.clientWidth - (p.dir === 'v' ? 4 : 8) };
+            left: p.dir === 'v' ? kRight + 2 : 8, right: document.documentElement.clientWidth - (p.dir === 'v' ? 2 : 8) };
           board.style.overflow = 'visible';
           board.style.clipPath = `inset(${F.top - br.top}px ${br.right - F.right}px ${br.bottom - F.bottom}px ${F.left - br.left}px)`;
         } else {
@@ -332,7 +332,7 @@ export default {
         if (ax1 - ax0 < cel * 2.5) { ax0 = br.left - gx; ax1 = br.right - gx; }
         // Casillas de hasta 64px (horizontal) u 80px (vertical con teclado a la izquierda: sobra ancho).
         // Vertical con teclado: la palabra va sola en la columna del borde derecho (casi sin margen a los lados).
-        const anchoPal = p.dir === 'v' && conTeclado ? (x1 - x0) * 1.12 : x1 - x0 + 2 * m;
+        const anchoPal = p.dir === 'v' && conTeclado ? (x1 - x0) * 1.16 : x1 - x0 + 2 * m;
         let z = Math.min((p.dir === 'v' && conTeclado ? 80 : 64) / cel, (ax1 - ax0) / anchoPal, conTeclado ? 4.5 : 3.5);
         // Palabra vertical: entera si cabe; si es muy larga, unas 4-5 casillas a la vez siguiendo al cursor.
         if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 5.3), 1));
