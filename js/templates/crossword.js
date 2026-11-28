@@ -305,16 +305,7 @@ export default {
       // Mientras se escribe con zoom se esconde la instrucción de arriba para dejar más tablero a la vista.
       (grid.closest('.player') || root).classList.toggle('cw-zoom', !!p && (!!chicas || conTeclado));
       const board = grid.parentElement;
-      // Con el teclado propio, el tablero se estira hasta el teclado (o hasta abajo) para aprovechar todo el espacio libre.
-      board.style.height = '';
-      if (conTeclado) {
-        const fondo = (p.dir === 'h' ? teclado.offsetTop : (window.visualViewport?.height || innerHeight)) - 8;
-        // Sin pasar el alto de su contenedor (si no, el contenido centrado se sale por arriba y tapa la pista).
-        const wrapCw = grid.closest('.cw'), caja = wrapCw.parentElement.getBoundingClientRect();
-        const debajo = (wrapCw.querySelector('.fb-slot')?.offsetHeight || 0) + 12;
-        const alto = Math.min(fondo, caja.bottom - debajo) - board.getBoundingClientRect().top;
-        if (alto > grid.offsetHeight) board.style.height = alto + 'px';
-      }
+      board.style.overflow = ''; board.style.clipPath = '';
       const G = grid.offsetWidth, H = grid.offsetHeight;
       let t = '';
       if (p && cel && (chicas || conTeclado)) {
@@ -322,28 +313,38 @@ export default {
         const x0 = Math.min(...cs.map(c => c.offsetLeft)), y0 = Math.min(...cs.map(c => c.offsetTop));
         const x1 = Math.max(...cs.map(c => c.offsetLeft + c.offsetWidth)), y1 = Math.max(...cs.map(c => c.offsetTop + c.offsetHeight));
         const m = cel * .6; // un poco de aire alrededor de la palabra
-        // Parte que se ve de verdad, en coordenadas del crucigrama (sin zoom): dentro del tablero, en pantalla y sin el teclado.
         const br = board.getBoundingClientRect(), gx = br.left + grid.offsetLeft, gy = br.top + grid.offsetTop;
         const vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vBot = vTop + (vv ? vv.height : innerHeight);
-        let ax0 = br.left, ax1 = br.right, ay0 = Math.max(br.top, vTop + 6), ay1 = Math.min(br.bottom, vBot - 6);
+        // Zona donde se dibuja la palabra, en pantalla. Con el teclado propio: todo el espacio libre (de la pista hacia
+        // abajo, sin el teclado), aunque el tablero no llegue hasta ahí; el tablero se recorta a esa zona (clip-path).
+        let F;
         if (conTeclado) {
-          // offsetTop/offsetLeft (sin transform): la animación de entrada del teclado no cambia la medida.
-          if (p.dir === 'h') ay1 = Math.min(ay1, teclado.offsetTop - 8); else ax0 = Math.max(ax0, teclado.offsetLeft + teclado.offsetWidth + 8);
+          const kTop = teclado.offsetTop, kRight = teclado.offsetLeft + teclado.offsetWidth; // sin transform (animación)
+          F = { top: Math.max(vTop, pista.getBoundingClientRect().bottom) + 8, bottom: (p.dir === 'h' ? kTop : vBot) - 8,
+            left: (p.dir === 'v' ? kRight : 0) + 8, right: document.documentElement.clientWidth - 8 };
+          board.style.overflow = 'visible';
+          board.style.clipPath = `inset(${F.top - br.top}px ${br.right - F.right}px ${br.bottom - F.bottom}px ${F.left - br.left}px)`;
+        } else {
+          F = { top: Math.max(br.top, vTop + 6), bottom: Math.min(br.bottom, vBot - 6), left: br.left, right: br.right };
         }
-        ax0 -= gx; ax1 -= gx; ay0 -= gy; ay1 -= gy;
+        let ax0 = F.left - gx, ax1 = F.right - gx, ay0 = F.top - gy, ay1 = F.bottom - gy;
         if (ay1 - ay0 < cel * 2.5) { ay0 = br.top - gy; ay1 = br.bottom - gy; }
         if (ax1 - ax0 < cel * 2.5) { ax0 = br.left - gx; ax1 = br.right - gx; }
-        let z = Math.min(64 / cel, (ax1 - ax0) / (x1 - x0 + 2 * m), 3.5);
-        // Palabra vertical larga: si no cabe entera, se acerca menos (unas 4 casillas a la vez) y se sigue al cursor.
-        if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 4.3), 1));
+        // Casillas de hasta 64px (horizontal) u 80px (vertical con teclado a la izquierda: sobra ancho).
+        let z = Math.min((p.dir === 'v' && conTeclado ? 80 : 64) / cel, (ax1 - ax0) / (x1 - x0 + 2 * m), conTeclado ? 4.5 : 3.5);
+        // Palabra vertical: entera si cabe; si es muy larga, unas 4-5 casillas a la vez siguiendo al cursor.
+        if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 5.3), 1));
         z = Math.max(1, z);
         if (z > 1.12 || conTeclado) {
           const cc = cur && inputs[cur] ? inputs[cur].parentElement : cs[0];
           const cx = z * (x1 - x0 + 2 * m) <= ax1 - ax0 ? (x0 + x1) / 2 : cc.offsetLeft + cc.offsetWidth / 2;
           const cy = z * (y1 - y0 + 2 * m) <= ay1 - ay0 ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
-          // Se centra en lo visible; el crucigrama no se corre más allá de lo visible, para no dejar huecos.
-          const lim = (v, a0, a1, L) => Math.min(Math.max(0, a0), Math.max(Math.min(a1 - z * L, 0), v));
-          const tx = lim((ax0 + ax1) / 2 - z * cx, ax0, ax1, G), ty = lim((ay0 + ay1) / 2 - z * cy, ay0, ay1, H);
+          let tx = (ax0 + ax1) / 2 - z * cx, ty = (ay0 + ay1) / 2 - z * cy;
+          if (!conTeclado) {
+            // Sin teclado propio el tablero se recorta a su caja: no se corre más allá, para no dejar huecos.
+            const lim = (v, a0, a1, L) => Math.min(Math.max(0, a0), Math.max(Math.min(a1 - z * L, 0), v));
+            tx = lim(tx, ax0, ax1, G); ty = lim(ty, ay0, ay1, H);
+          }
           t = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
         }
       }
