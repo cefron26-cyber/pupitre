@@ -253,23 +253,45 @@ export default {
     const encuadrar = p => {
       if (!grid) return;
       const cel = inputs[Object.keys(inputs)[0]]?.parentElement.offsetWidth || 0;
+      const chicas = cel && cel < 40;
+      // Mientras se escribe con zoom se esconde la instrucción de arriba: con el teclado abierto queda poco espacio.
+      (grid.closest('.player') || root).classList.toggle('cw-zoom', !!p && !!chicas);
       const G = grid.offsetWidth, H = grid.offsetHeight;
       let t = '';
-      if (p && cel && cel < 40) {
+      if (p && chicas) {
         const cs = claves(p).map(k => inputs[k].parentElement);
         const x0 = Math.min(...cs.map(c => c.offsetLeft)), y0 = Math.min(...cs.map(c => c.offsetTop));
         const x1 = Math.max(...cs.map(c => c.offsetLeft + c.offsetWidth)), y1 = Math.max(...cs.map(c => c.offsetTop + c.offsetHeight));
         const m = cel * .6; // un poco de aire alrededor de la palabra
-        const z = Math.min(64 / cel, G / (x1 - x0 + 2 * m), H / (y1 - y0 + 2 * m), 3.5);
+        let z = Math.min(64 / cel, G / (x1 - x0 + 2 * m), 3.5);
         if (z > 1.12) {
-          const lim = (v, min) => Math.min(0, Math.max(min, v));
-          const tx = lim(G / 2 - z * (x0 + x1) / 2, G - z * G), ty = lim(H / 2 - z * (y0 + y1) / 2, H - z * H);
+          // Parte del tablero que se ve de verdad: la que no tapa el teclado del celular (visualViewport).
+          const br = grid.parentElement.getBoundingClientRect(), vv = window.visualViewport;
+          const vTop = vv ? vv.offsetTop : 0, vBot = vTop + (vv ? vv.height : innerHeight);
+          let aTop = Math.max(0, vTop - br.top + 6), aBot = Math.min(H, vBot - br.top - 6);
+          if (aBot - aTop < cel * z * 2) { aTop = 0; aBot = H; }
+          // Con poco espacio (teclado abierto) se acerca menos, para ver unas 4 casillas de la palabra a la vez.
+          if (p.dir === 'v') z = Math.max(1.12, Math.min(z, (aBot - aTop) / (cel * 4.3)));
+          const mid = (aTop + aBot) / 2;
+          // Si la palabra cabe en lo visible, se centra entera; si no (vertical larga con el teclado), se sigue a la casilla actual.
+          const cc = cur && inputs[cur] ? inputs[cur].parentElement : cs[0];
+          const cy = z * (y1 - y0 + 2 * m) <= aBot - aTop ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
+          const tx = Math.min(0, Math.max(G - z * G, G / 2 - z * (x0 + x1) / 2));
+          const ty = Math.min(aTop, Math.max(aBot - z * H, mid - z * cy));
           t = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
         }
       }
       grid.style.transform = t;
       grid.classList.toggle('zoom', !!t);
     };
+    // Al abrirse o cerrarse el teclado cambia lo visible: se vuelve a encuadrar.
+    if (window.visualViewport) {
+      const alCambiar = () => {
+        if (!root.isConnected) return visualViewport.removeEventListener('resize', alCambiar);
+        if (zoom) resaltar();
+      };
+      visualViewport.addEventListener('resize', alCambiar);
+    }
     const enfocar = (k, foco = true) => {
       if (!inputs[k]) return;
       cur = k;
@@ -304,13 +326,16 @@ export default {
         // Con el zoom puesto, tocar una casilla de otra palabra no cambia de palabra: solo aleja el tablero
         // (para cambiar: tocar fuera y luego la palabra). Se queda en la casilla en la que estaba.
         const actual = zoom && cur && palabraEn(cur, dir);
-        if (actual && !claves(actual).includes(k)) { zoom = false; ignorar = k; encuadrar(false); return; }
-        if (zoom) { cur = k; setTimeout(resaltar); return; } // dentro de la misma palabra: solo mueve el cursor
+        ignorar = null;
+        if (actual && !claves(actual).includes(k)) { zoom = false; ignorar = k; setTimeout(() => { if (ignorar === k) ignorar = null; }, 600); encuadrar(false); return; }
+        if (zoom) { cur = k; if (document.activeElement === inp) setTimeout(resaltar); return; } // dentro de la misma palabra: solo mueve el cursor
         zoom = true;
         // Segundo toque en la misma casilla: cambia de sentido (si hay palabra en el otro).
         if (cur === k) { const otro = dir === 'h' ? 'v' : 'h'; if (palabraEn(k, otro)) dir = otro; }
         else if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h';
-        cur = k; setTimeout(resaltar);
+        // El zoom (que mueve el tablero) se aplica al recibir el foco, no aquí: si el tablero se moviera bajo el dedo,
+        // el toque caería en otra casilla y no se abriría el teclado.
+        cur = k; if (document.activeElement === inp) setTimeout(resaltar);
       });
       inp.addEventListener('focus', () => {
         if (ignorar === k) { ignorar = null; if (cur && inputs[cur]) inputs[cur].focus({ preventScroll: true }); else inp.blur(); return; } if (cur !== k) { cur = k; if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h'; } resaltar(); inp.select(); });
