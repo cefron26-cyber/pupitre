@@ -1328,7 +1328,9 @@ body:has(.escenario.tematico[data-tema="clasico"][data-tipo="reorder"]) .word.gh
 /* Ordenar y completar */
 .present-stage .escenario.tematico .slots.linea{--renglon:clamp(64px, min(11cqi, 19cqh), 170px); max-width:min(94%, 1500px)}
 .present-stage .escenario.tematico :is(.slots.linea .word, .rd-punto, .word.ghost){font-size:clamp(26px, min(5cqi, 9cqh), 96px)}
-.present-stage .escenario.tematico .fill-text{font-size:clamp(26px, min(5.4cqi, 9.5cqh), 92px)}
+.present-stage .escenario.tematico .fill-text{font-size:clamp(26px, min(5.4cqi, 8cqh), 92px)}
+/* Cada diapositiva es una sola pregunta: sin la etiqueta "Pregunta 1 de 1" / "Frase 1 de 1" del mundo del juego */
+.present-stage .escenario.tematico :is(.q-cuenta, .fill-wrap > .small.muted:first-child){display:none !important}
 /* Emparejar: fichas a lo ancho y con el alto que permita la escena (10 pares caben sin achicar todo) */
 .present-stage .escenario.tematico[data-tipo="matching"] .stage{max-width:min(100%, 1500px)}
 .present-stage .escenario.tematico .match-col{gap:clamp(6px, 1.2cqh, 14px)}
