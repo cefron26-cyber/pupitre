@@ -268,7 +268,9 @@ export const session = {
     catch { return null; }
   },
   async login(username, password) {
-    const user = all('users').find(u => u.username === username.trim().toLowerCase());
+    // Sin tildes ni espacios (2026-11-28): los usuarios se crean sin tildes ("Adrián" → "adrian"), pero el niño escribe su nombre con tilde.
+    const limpio = String(username).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+    const user = all('users').find(u => u.username === limpio);
     if (!user || user.password !== password) return null;
     return start(user);
   },
