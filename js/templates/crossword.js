@@ -162,7 +162,10 @@ export default {
     const llenas = () => W.filter(p => celdas(p).every(([r, c]) => st.letters[r + ',' + c])).length;
     const resueltas = () => Object.keys(st.estado).length;
     const save = () => onProgreso({ ...st, done: porPalabra ? resueltas() : st.checked ? total : llenas(), total });
-    const terminar = () => onTerminar({ score: st.answers.filter(a => a.correct).length, maxScore: total, answers: [...st.answers].sort((a, b) => a.item - b.item) });
+    const terminar = () => {
+      teclado?.remove(); teclado = null;
+      onTerminar({ score: st.answers.filter(a => a.correct).length, maxScore: total, answers: [...st.answers].sort((a, b) => a.item - b.item) });
+    };
 
     // Progreso de la versión anterior ya comprobado: se da por terminado.
     if (porPalabra && st.checked) { save(); setTimeout(terminar); return; }
@@ -176,6 +179,10 @@ export default {
     // Zoom (2026-11-28, pedido del docente): en el celular las casillas quedan chicas; al tocar una, el tablero se
     // acerca a la palabra activa y, al terminarla (o al tocar fuera), vuelve a su lugar.
     let zoom = false, ignorar = null;
+    // Teclado propio en pantallas táctiles (2026-11-28, pedido del docente): el del celular tapaba el tablero.
+    // Palabra horizontal → teclado abajo; vertical → teclado a la izquierda. El del sistema no se abre (inputmode="none").
+    const tactil = matchMedia('(pointer:coarse)').matches;
+    let teclado = null;
     const inputs = {};
     let grid = null, pista = null;
 
@@ -206,7 +213,7 @@ export default {
           continue;
         }
         const cell = el(`<label class="cw-cell" style="--k:${idx++}">${dentro[k] ? `<span class="cw-n">${dentro[k]}</span>` : ''}
-          <input autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Casilla fila ${r + 1}, columna ${c + 1}"></label>`);
+          <input ${tactil ? 'inputmode="none" ' : ''}autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Casilla fila ${r + 1}, columna ${c + 1}"></label>`);
         const inp = cell.querySelector('input');
         inp.value = st.letters[k] || '';
         inp.dataset.k = k;
@@ -250,34 +257,93 @@ export default {
       encuadrar(zoom && p);
     };
     // Acerca el tablero a la palabra p (o lo deja como estaba si p es falso). Solo si las casillas son chicas.
+    const BORRAR = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+    const tecla = t => {
+      if (!cur || !inputs[cur] || st.checked) return;
+      const inp = inputs[cur];
+      if (t === 'borrar') {
+        // Con letra: se borra esa (como el teclado del sistema); vacía: se retrocede y se borra la anterior.
+        if (inp.value) { inp.value = ''; inp.dispatchEvent(new Event('input')); }
+        else inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        return;
+      }
+      inp.value = t; inp.dispatchEvent(new Event('input'));
+    };
+    const quitarTeclado = () => { teclado?.remove(); teclado = null; };
+    const mostrarTeclado = d => {
+      if (!teclado) {
+        teclado = el('<div class="cw-teclado" data-no-i18n role="group" aria-label="Teclado"></div>');
+        document.body.append(teclado);
+        // pointerdown + preventDefault: la casilla no pierde el foco y la tecla responde al instante.
+        teclado.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          const b = e.target.closest('[data-t]');
+          if (!b) return;
+          b.classList.add('pulsada'); setTimeout(() => b.classList.remove('pulsada'), 110);
+          tecla(b.dataset.t);
+        });
+        const limpiar = () => setTimeout(() => { if (!root.isConnected) { quitarTeclado(); removeEventListener('hashchange', limpiar); } });
+        addEventListener('hashchange', limpiar);
+      }
+      teclado.hidden = false;
+      if (teclado.dataset.modo === d) return;
+      teclado.dataset.modo = d;
+      const k = c => `<button type="button" tabindex="-1" data-t="${c}">${c}</button>`;
+      const borrar = `<button type="button" tabindex="-1" class="cwt-borrar" data-t="borrar" aria-label="Borrar">${BORRAR}</button>`;
+      teclado.innerHTML = d === 'h'
+        ? ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((f, i) => `<div class="cwt-fila">${[...f].map(k).join('')}${i === 2 ? borrar : ''}</div>`).join('')
+        : `<div class="cwt-rejilla">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k).join('')}${borrar}</div>`;
+    };
+
     const encuadrar = p => {
       if (!grid) return;
+      if (!root.isConnected) return quitarTeclado();
       const cel = inputs[Object.keys(inputs)[0]]?.parentElement.offsetWidth || 0;
       const chicas = cel && cel < 40;
-      // Mientras se escribe con zoom se esconde la instrucción de arriba: con el teclado abierto queda poco espacio.
-      (grid.closest('.player') || root).classList.toggle('cw-zoom', !!p && !!chicas);
+      const conTeclado = tactil && !!p && !st.checked;
+      if (conTeclado) mostrarTeclado(p.dir); else if (teclado) teclado.hidden = true;
+      // Mientras se escribe con zoom se esconde la instrucción de arriba para dejar más tablero a la vista.
+      (grid.closest('.player') || root).classList.toggle('cw-zoom', !!p && (!!chicas || conTeclado));
+      const board = grid.parentElement;
+      // Con el teclado propio, el tablero se estira hasta el teclado (o hasta abajo) para aprovechar todo el espacio libre.
+      board.style.height = '';
+      if (conTeclado) {
+        const fondo = (p.dir === 'h' ? teclado.offsetTop : (window.visualViewport?.height || innerHeight)) - 8;
+        // Sin pasar el alto de su contenedor (si no, el contenido centrado se sale por arriba y tapa la pista).
+        const wrapCw = grid.closest('.cw'), caja = wrapCw.parentElement.getBoundingClientRect();
+        const debajo = (wrapCw.querySelector('.fb-slot')?.offsetHeight || 0) + 12;
+        const alto = Math.min(fondo, caja.bottom - debajo) - board.getBoundingClientRect().top;
+        if (alto > grid.offsetHeight) board.style.height = alto + 'px';
+      }
       const G = grid.offsetWidth, H = grid.offsetHeight;
       let t = '';
-      if (p && chicas) {
+      if (p && cel && (chicas || conTeclado)) {
         const cs = claves(p).map(k => inputs[k].parentElement);
         const x0 = Math.min(...cs.map(c => c.offsetLeft)), y0 = Math.min(...cs.map(c => c.offsetTop));
         const x1 = Math.max(...cs.map(c => c.offsetLeft + c.offsetWidth)), y1 = Math.max(...cs.map(c => c.offsetTop + c.offsetHeight));
         const m = cel * .6; // un poco de aire alrededor de la palabra
-        let z = Math.min(64 / cel, G / (x1 - x0 + 2 * m), 3.5);
-        if (z > 1.12) {
-          // Parte del tablero que se ve de verdad: la que no tapa el teclado del celular (visualViewport).
-          const br = grid.parentElement.getBoundingClientRect(), vv = window.visualViewport;
-          const vTop = vv ? vv.offsetTop : 0, vBot = vTop + (vv ? vv.height : innerHeight);
-          let aTop = Math.max(0, vTop - br.top + 6), aBot = Math.min(H, vBot - br.top - 6);
-          if (aBot - aTop < cel * z * 2) { aTop = 0; aBot = H; }
-          // Con poco espacio (teclado abierto) se acerca menos, para ver unas 4 casillas de la palabra a la vez.
-          if (p.dir === 'v') z = Math.max(1.12, Math.min(z, (aBot - aTop) / (cel * 4.3)));
-          const mid = (aTop + aBot) / 2;
-          // Si la palabra cabe en lo visible, se centra entera; si no (vertical larga con el teclado), se sigue a la casilla actual.
+        // Parte que se ve de verdad, en coordenadas del crucigrama (sin zoom): dentro del tablero, en pantalla y sin el teclado.
+        const br = board.getBoundingClientRect(), gx = br.left + grid.offsetLeft, gy = br.top + grid.offsetTop;
+        const vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vBot = vTop + (vv ? vv.height : innerHeight);
+        let ax0 = br.left, ax1 = br.right, ay0 = Math.max(br.top, vTop + 6), ay1 = Math.min(br.bottom, vBot - 6);
+        if (conTeclado) {
+          // offsetTop/offsetLeft (sin transform): la animación de entrada del teclado no cambia la medida.
+          if (p.dir === 'h') ay1 = Math.min(ay1, teclado.offsetTop - 8); else ax0 = Math.max(ax0, teclado.offsetLeft + teclado.offsetWidth + 8);
+        }
+        ax0 -= gx; ax1 -= gx; ay0 -= gy; ay1 -= gy;
+        if (ay1 - ay0 < cel * 2.5) { ay0 = br.top - gy; ay1 = br.bottom - gy; }
+        if (ax1 - ax0 < cel * 2.5) { ax0 = br.left - gx; ax1 = br.right - gx; }
+        let z = Math.min(64 / cel, (ax1 - ax0) / (x1 - x0 + 2 * m), 3.5);
+        // Palabra vertical larga: si no cabe entera, se acerca menos (unas 4 casillas a la vez) y se sigue al cursor.
+        if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 4.3), 1));
+        z = Math.max(1, z);
+        if (z > 1.12 || conTeclado) {
           const cc = cur && inputs[cur] ? inputs[cur].parentElement : cs[0];
-          const cy = z * (y1 - y0 + 2 * m) <= aBot - aTop ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
-          const tx = Math.min(0, Math.max(G - z * G, G / 2 - z * (x0 + x1) / 2));
-          const ty = Math.min(aTop, Math.max(aBot - z * H, mid - z * cy));
+          const cx = z * (x1 - x0 + 2 * m) <= ax1 - ax0 ? (x0 + x1) / 2 : cc.offsetLeft + cc.offsetWidth / 2;
+          const cy = z * (y1 - y0 + 2 * m) <= ay1 - ay0 ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
+          // Se centra en lo visible; el crucigrama no se corre más allá de lo visible, para no dejar huecos.
+          const lim = (v, a0, a1, L) => Math.min(Math.max(0, a0), Math.max(Math.min(a1 - z * L, 0), v));
+          const tx = lim((ax0 + ax1) / 2 - z * cx, ax0, ax1, G), ty = lim((ay0 + ay1) / 2 - z * cy, ay0, ay1, H);
           t = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${z.toFixed(3)})`;
         }
       }
