@@ -242,6 +242,11 @@ export default {
         cell.classList.toggle('resuelta', ok);
         cell.classList.toggle('revelada', rev && !ok);
         inp.readOnly = !!st.checked; // las resueltas no se cambian, pero se puede pasar por ellas escribiendo
+        // Casilla cuyas palabras ya están todas resueltas: bloqueada, no se puede tocar (para no abrirla por accidente).
+        // Un cruce con una palabra pendiente sigue activo, para poder elegir esa palabra.
+        const cerrada = W.every((p, w) => !claves(p).includes(k) || st.estado[w]);
+        inp.disabled = cerrada;
+        cell.classList.toggle('cerrada', cerrada);
       }
     };
 
