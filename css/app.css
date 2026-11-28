@@ -1583,9 +1583,9 @@ html{-webkit-tap-highlight-color:transparent}
 /* Vertical: el teclado ocupa todo el ancho menos una columna en el borde derecho, donde va la palabra (--cwt-col). */
 .cw-teclado[data-modo="v"]{left:0; bottom:0; right:var(--cwt-col, 84px); border-radius:0 18px 0 0; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); animation-name:cwt-entra}
 .cw-teclado[data-modo="v"]{display:flex; flex-direction:column; gap:8px}
-.cw-teclado[data-modo="v"] .cwt-fila{gap:7px}
-.cw-teclado[data-modo="v"] button{flex:0 0 calc((100% - 28px) / 5); height:58px; font-size:24px}
-.cw-teclado[data-modo="v"] .cwt-borrar{flex-basis:calc((100% - 28px) / 5 * 2 + 7px)}
+.cw-teclado[data-modo="v"] .cwt-fila{gap:5px}
+.cw-teclado[data-modo="v"] button{flex:0 0 calc((100% - 30px) / 7); height:66px; font-size:22px}
+.cw-teclado[data-modo="v"] .cwt-borrar{flex-basis:calc((100% - 30px) / 7 * 2 + 5px)}
 @keyframes cwt-sube{from{transform:translateY(100%)}}
 @keyframes cwt-entra{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){ .cw-teclado,.cw-teclado button,.cwt-globo{animation:none; transition:none} }
