@@ -514,13 +514,15 @@ input.dict-input.wrong{border-color:var(--danger); background:var(--danger-soft)
 .cw-cell.lleno input,.cw-cell.resuelta input{color:#fff}
 .cw-cell.lleno.cur{box-shadow:0 0 0 3px #0d5fa8, inset 0 -3px 0 rgba(0,0,0,.2)}
 .cw-cell.lleno input{animation:cw-ficha .14s cubic-bezier(.3,1.5,.5,1)}
-.cw-cell.recien{animation:cw-bien .26s ease}
+.cw-cell.recien{animation:cw-bien .26s ease, cw-verde 1.2s linear}
 .cw-cell.fallo{background:#6b6f76 !important; border-color:#6b6f76 !important; animation:cw-mal .36s ease-in-out}
 .cw-cell.fallo input{color:#fff}
 .cw-cell.revelada{background:#fff; border-color:#b4b8bf; box-shadow:none}
 .cw-cell.revelada input{color:var(--ww-bad, #e0394b)}
 @keyframes cw-ficha{from{transform:scale(.6); opacity:.2}}
 @keyframes cw-bien{50%{transform:scale(1.12)}}
+/* Palabra correcta: verde un momento (el fondo cambia de golpe al final, porque el degradado no se interpola) */
+@keyframes cw-verde{0%,85%{background:#1fb57a; border-color:#1fb57a; opacity:1}}
 @keyframes cw-mal{20%{translate:-6px}40%{translate:6px}60%{translate:-4px}80%{translate:4px}}
 /* ✓ / ✗ dibujadas en la casilla libre que sigue a la palabra */
 .cw-marca{position:absolute; inset:0; display:grid; place-items:center; pointer-events:none}

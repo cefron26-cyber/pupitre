@@ -175,7 +175,7 @@ export default {
     let dir = 'h', cur = null, ocupado = false; // casilla y sentido activos; ocupado = animando una revisión
     // Zoom (2026-11-28, pedido del docente): en el celular las casillas quedan chicas; al tocar una, el tablero se
     // acerca a la palabra activa y, al terminarla (o al tocar fuera), vuelve a su lugar.
-    let zoom = false;
+    let zoom = false, ignorar = null;
     const inputs = {};
     let grid = null, pista = null;
 
@@ -191,7 +191,6 @@ export default {
         if (!sol[nk] && !fuera[nk] && finDe[nk] === undefined) fuera[nk] = { n: p.n, d: p.dir }; else dentro[`${p.r},${p.c}`] = p.n;
       });
       const wrap = el(`<div class="cw ${porPalabra ? 'practica' : 'eval'}">
-        <div class="small muted" style="margin-bottom:12px">Toca una casilla y escribe · Toca otra vez para cambiar de sentido</div>
         <p class="cw-pista" aria-live="polite"></p>
         <div class="cw-board"><div class="cw-grid" style="--w:${L.w + 2}; --h:${L.h + 2}"></div></div>
         <div class="fb-slot" role="status" aria-live="polite">${porPalabra ? '' : '<div class="row end" style="margin-top:14px"><button class="btn" type="button" data-check>Comprobar</button></div>'}</div>
@@ -260,8 +259,8 @@ export default {
         const cs = claves(p).map(k => inputs[k].parentElement);
         const x0 = Math.min(...cs.map(c => c.offsetLeft)), y0 = Math.min(...cs.map(c => c.offsetTop));
         const x1 = Math.max(...cs.map(c => c.offsetLeft + c.offsetWidth)), y1 = Math.max(...cs.map(c => c.offsetTop + c.offsetHeight));
-        const m = cel * 1.4; // aire alrededor de la palabra (para el número y la marca)
-        const z = Math.min(46 / cel, G / (x1 - x0 + 2 * m), H / (y1 - y0 + 2 * m), 2.6);
+        const m = cel * .6; // un poco de aire alrededor de la palabra
+        const z = Math.min(64 / cel, G / (x1 - x0 + 2 * m), H / (y1 - y0 + 2 * m), 3.5);
         if (z > 1.12) {
           const lim = (v, min) => Math.min(0, Math.max(min, v));
           const tx = lim(G / 2 - z * (x0 + x1) / 2, G - z * G), ty = lim(H / 2 - z * (y0 + y1) / 2, H - z * H);
@@ -302,13 +301,19 @@ export default {
     const conectar = inp => {
       const k = inp.dataset.k;
       inp.addEventListener('pointerdown', () => {
+        // Con el zoom puesto, tocar una casilla de otra palabra no cambia de palabra: solo aleja el tablero
+        // (para cambiar: tocar fuera y luego la palabra). Se queda en la casilla en la que estaba.
+        const actual = zoom && cur && palabraEn(cur, dir);
+        if (actual && !claves(actual).includes(k)) { zoom = false; ignorar = k; encuadrar(false); return; }
+        if (zoom) { cur = k; setTimeout(resaltar); return; } // dentro de la misma palabra: solo mueve el cursor
         zoom = true;
         // Segundo toque en la misma casilla: cambia de sentido (si hay palabra en el otro).
         if (cur === k) { const otro = dir === 'h' ? 'v' : 'h'; if (palabraEn(k, otro)) dir = otro; }
         else if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h';
         cur = k; setTimeout(resaltar);
       });
-      inp.addEventListener('focus', () => { if (cur !== k) { cur = k; if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h'; } resaltar(); inp.select(); });
+      inp.addEventListener('focus', () => {
+        if (ignorar === k) { ignorar = null; if (cur && inputs[cur]) inputs[cur].focus({ preventScroll: true }); else inp.blur(); return; } if (cur !== k) { cur = k; if (!palabraEn(k, dir)) dir = dir === 'h' ? 'v' : 'h'; } resaltar(); inp.select(); });
       // Varias letras de una vez (pegar, autocompletar del celular): se reparten en las casillas siguientes.
       inp.addEventListener('input', () => {
         if (ocupado) { inp.value = st.letters[k] || ''; return; }
@@ -389,7 +394,10 @@ export default {
         // Otras palabras que quedaron completas y bien solo por los cruces: también resueltas.
         W.forEach((q, j) => { if (!st.estado[j] && claves(q).every(k => st.letters[k] === sol[k])) { st.estado[j] = 'ok'; registrar(j, true); marcaFin(j, 'bien'); } });
         pintarEstado(); save();
-        claves(p).forEach(k => inputs[k].parentElement.classList.add('recien'));
+        // Se pone verde un momento y luego queda como las demás resueltas.
+        const cs = claves(p).map(k => inputs[k].parentElement);
+        cs.forEach(c => { c.classList.remove('recien'); void c.offsetWidth; c.classList.add('recien'); });
+        setTimeout(() => cs.forEach(c => c.classList.remove('recien')), 1300);
         marcaFin(w, 'bien');
         aviso(true, '¡Correcto!');
         return despues();
