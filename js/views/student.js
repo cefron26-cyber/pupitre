@@ -224,13 +224,11 @@ export async function collection(root, { user }) {
   const saldo = await compras.saldo(user.id);
   const tile = (r, kind) => {
     const has = owned.has(r.id), using = kind === 'ropa' ? llevaPuesta(prefs.ropa, r.slot, r.id) : prefs[kind] === r.id;
-    // Toda la casilla se toca para usar la prenda; "En uso" se marca con borde verde y un ✓ (2026-11-28, revisión UX).
-    return `<li class="reward-tile ${has ? 'has' : 'locked'}${using ? ' usando' : ''} rr-${r.rarity}" style="--rc:${RARITY[r.rarity].color}">
-      ${using ? `<span class="rt-check" aria-hidden="true">${icons.check}</span>` : ''}
+    return `<li class="reward-tile ${has ? 'has' : 'locked'} rr-${r.rarity}" style="--rc:${RARITY[r.rarity].color}">
       <div class="rt-prev">${kind === 'ropa' ? rewardPreview({ ...r, kind }, 64) : backgroundSwatch(r.id)}${has ? '' : `<span class="rt-lock">${icons.lock}</span>`}</div>
       <b class="rt-name">${esc(r.name)}</b>
       <span class="rt-rarity">${RARITY[r.rarity].label}</span>
-      ${has ? (using ? `<span class="rt-using">${icons.check}En uso</span>` : `<button class="rt-hit" type="button" data-kind="${kind}" data-id="${r.id}" aria-label="Usar ${esc(r.name)}"></button><span class="rt-usar" aria-hidden="true">Usar</span>`)
+      ${has ? (using ? `<span class="rt-using">${icons.check}En uso</span>` : `<button class="btn sm ghost" data-kind="${kind}" data-id="${r.id}">Usar</button>`)
         : comprable(r) ? `<button class="btn sm rt-comprar ${saldo < precioDe(r) ? 'caro' : ''}" data-comprar="${r.id}" aria-label="Comprar ${esc(r.name)} por ${precioDe(r)} monedas">${moneda(18)}${precioDe(r)}</button>`
         : `<span class="small muted">${r.free ? '' : r.source === 'reto' ? `Supera el reto ${esc(RETOS.find(x => x.reward === r.id)?.name || '')}` : diasRacha(r.id, periodo) ? `${icons.flame} ${diasRacha(r.id, periodo)} días de racha` : 'Sale del cofre'}</span>`}
     </li>`;
