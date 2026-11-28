@@ -65,6 +65,10 @@ const EXACT = {
   '¡Todo en su lugar!': 'Everything in its place!', '¡Al revés!': 'Upside down!', '¡Así se ve mejor!': 'That looks better!',
   '¡Sobre la mesa!': 'On the table!', '¡Cheese!': 'Cheese!', '¡Qué buena foto!': 'Great photo!', '¿Qué me pongo?': 'What should I wear?',
   '¡Así estoy cómodo!': 'I’m comfy like this!',
+  // Ventanas de confirmación del estudiante (ui.js confirmDialog)
+  'Cancelar': 'Cancel', 'Aceptar': 'OK', 'Sí, salir': 'Yes, leave', 'Comprar': 'Buy',
+  '¿Salir de la actividad? Tu avance queda guardado y puedes seguir después.': 'Leave the activity? Your progress is saved and you can continue later.',
+  'Se borrarán tus resultados, XP, cofres y colección para que puedas hacer todas las actividades otra vez.': 'Your results, XP, chests and collection will be deleted so you can do all the activities again.',
   // Juegos (catálogo de views/juegos.js)
   'Verbos: presente, pasado y participio': 'Verbs: present, past and past participle',
   'Corta la fruta con el verbo correcto antes de que caiga. Evita las podridas y las bombas.': 'Slice the fruit with the right verb before it falls. Avoid the rotten ones and the bombs.',
@@ -97,6 +101,7 @@ const MESES = { ene: 'Jan', feb: 'Feb', mar: 'Mar', abr: 'Apr', may: 'May', jun:
 const PATTERNS = [
   [/^Hola, (.+)$/, 'Hi, $1'], [/^¡Hola, (.+)!$/, 'Hello, $1!'],
   [/^Hay (\d+) listos$/, '$1 are ready'],
+  [/^¿Comprar (.+) por (\d+) monedas\? Te quedan (\d+)\.$/, (m, r, a, b) => `Buy ${EXACT[r] || r} for ${a} coins? You’ll have ${b} left.`],
   [/^¡(.+) es tuyo!$/, (m, r) => `${EXACT[r] || r} is yours!`], [/^¡Ganaste (.+)!$/, (m, r) => `You won ${EXACT[r] || r}!`],
   [/^¡Subiste al nivel (\d+)!$/, 'You reached level $1!'],
   [/^Periodo (\d+)$/, 'Term $1'],

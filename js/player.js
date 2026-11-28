@@ -149,7 +149,7 @@ export function mountPlayer(root, { activity, saved = null, durationSec = 0, onP
     b.setAttribute('aria-label', off ? 'Activar sonido' : 'Silenciar');
   });
   shell.querySelector('[data-b="salir"]')?.addEventListener('click', async () => {
-    if (finished || await confirmDialog('¿Salir de la actividad? Tu avance queda guardado y puedes seguir después.', 'Salir')) location.hash = salir.href;
+    if (finished || await confirmDialog('¿Salir de la actividad? Tu avance queda guardado y puedes seguir después.', 'Sí, salir')) location.hash = salir.href;
   });
   // Ver la unidad no pide confirmar: se guarda el avance (y el tiempo) y se vuelve a la actividad desde el camino.
   shell.querySelector('[data-b="unidad"]')?.addEventListener('click', () => {
