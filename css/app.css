@@ -489,7 +489,7 @@ input.dict-input.wrong{border-color:var(--danger); background:var(--danger-soft)
 @property --cel{syntax:'<length>'; inherits:true; initial-value:40px}
 .cw{display:flex; flex-direction:column; align-items:center; gap:12px}
 .cw-pista{margin:0; min-height:2.4em; text-align:center; font-weight:600; font-size:clamp(18px,2.6vw,26px); line-height:1.25; color:var(--ink); text-wrap:balance; animation:esc-aparece .22s ease-out}
-.cw-board{width:100%; display:flex; justify-content:center; overflow:hidden}
+.cw-board{position:relative; width:100%; display:flex; justify-content:center; align-items:flex-start; overflow:hidden}
 .cw-grid{--cel:min(46px, calc((100vw - 64px) / (var(--w) * 1.08)), calc(58vh / (var(--h) * 1.08)));
   display:grid; grid-template-columns:repeat(var(--w), var(--cel)); grid-auto-rows:var(--cel); gap:calc(var(--cel) * .08); margin:0 auto}
 .cw-grid{position:relative; transform-origin:0 0; transition:transform .35s cubic-bezier(.3,.9,.4,1)}
@@ -1557,3 +1557,24 @@ html{-webkit-tap-highlight-color:transparent}
 .cw-zoom .consigna{display:none}
 .cw-zoom .cw{align-content:start}
 .cw-zoom .stage:has(> .cw){justify-content:flex-start; align-content:start}
+
+/* ---------- Teclado propio del crucigrama en pantallas táctiles (2026-11-28) ----------
+   Horizontal: QWERTY abajo, a lo ancho. Vertical: abecedario en 4 columnas, abajo a la izquierda. */
+.cw-teclado{position:fixed; z-index:80; background:#d6dce8; user-select:none; -webkit-user-select:none; touch-action:none;
+  box-shadow:0 -3px 14px rgba(22,33,61,.18); animation:cwt-sube .18s ease-out}
+.cw-teclado[hidden]{display:none}
+.cw-teclado button{appearance:none; -webkit-appearance:none; margin:0; padding:0; min-height:0; border:0; border-radius:8px; background:#fff; color:#16213d;
+  font:600 21px/1 "Lexend",var(--font); box-shadow:0 2px 0 #9aa3b5; display:grid; place-items:center; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.cw-teclado button.pulsada{transform:translateY(2px); box-shadow:none; background:#e6eaf2}
+.cw-teclado .cwt-borrar{background:#aeb7c8; color:#16213d}
+.cw-teclado[data-modo="h"]{left:0; right:0; bottom:0; display:flex; flex-direction:column; gap:9px; padding:9px 4px calc(10px + env(safe-area-inset-bottom))}
+.cwt-fila{display:flex; justify-content:center; gap:5px}
+.cw-teclado[data-modo="h"] button{flex:1 1 0; max-width:44px; height:50px}
+.cw-teclado[data-modo="h"] .cwt-borrar{flex:1.6 1 0; max-width:70px}
+.cw-teclado[data-modo="v"]{left:0; bottom:0; width:min(44vw,220px); border-radius:0 18px 0 0; padding:10px 8px calc(10px + env(safe-area-inset-bottom)); animation-name:cwt-entra}
+.cwt-rejilla{display:grid; grid-template-columns:repeat(4,1fr); gap:6px}
+.cw-teclado[data-modo="v"] button{height:48px}
+.cw-teclado[data-modo="v"] .cwt-borrar{grid-column:span 2}
+@keyframes cwt-sube{from{transform:translateY(100%)}}
+@keyframes cwt-entra{from{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){ .cw-teclado{animation:none} }
