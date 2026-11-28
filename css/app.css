@@ -1553,3 +1553,7 @@ h2{font-weight:600}
 /* Sin el recuadro de color que Chrome/Brave en Android pintan al tocar algo (2026-11-28: se veía un cuadrado alrededor
    del cofre al tocarlo). Los botones ya tienen su propio efecto al presionarlos. */
 html{-webkit-tap-highlight-color:transparent}
+/* Crucigrama con zoom (escribiendo en el celular): se esconde la instrucción para dejar más tablero a la vista */
+.cw-zoom .consigna{display:none}
+.cw-zoom .cw{align-content:start}
+.cw-zoom .stage:has(> .cw){justify-content:flex-start; align-content:start}
