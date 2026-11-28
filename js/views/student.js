@@ -60,7 +60,7 @@ export async function celebrarRacha(user) {
   if (!racha.hoy || !racha.dias || document.querySelector('.racha-fuego')) return;
   const hoy = dayKey(new Date());
   try { if (localStorage.getItem(rachaVistaKey(user.id)) === hoy) return; localStorage.setItem(rachaVistaKey(user.id), hoy); } catch { return; }
-  await mostrarRacha({ dias: racha.dias, activos: new Set(await attempts.activeDays(user.id)), dayKey });
+  await mostrarRacha({ dias: racha.dias, activos: new Set(await attempts.activeDays(user.id)), dayKey, ropa: prefsOf(user).ropa });
 }
 export const streakHTML = ({ dias, hoy }) => `<span class="streak-chip ${hoy ? 'on' : ''}" title="${hoy ? 'Meta de hoy cumplida' : 'Termina una actividad hoy para mantener tu racha'}">
   ${icons.flame}<b>${dias}</b> ${dias === 1 ? 'día' : 'días'}</span>`;
