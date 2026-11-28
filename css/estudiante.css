@@ -153,7 +153,6 @@
 }
 @media (max-width:420px){
   .user-box{gap:6px}
-  .user-box #logout span{display:none}
 }
 
 /* ---------- Presentar en clase (docente): la escena llena la pantalla; flechas y contador van dentro (temas.css) ---------- */
@@ -679,7 +678,7 @@ html.cu-agarrando, html.cu-agarrando *{cursor:grabbing !important}
 /* ---------- Revisión de capturas (2026-11-21) ---------- */
 /* Tableta: el encabezado del estudiante usa solo iconos para que quepa la marca entera (antes se leía "Pupi"). */
 @media (max-width:1000px){
-  .app-header .mode-toggle span,.app-header .reset-avance .ra-txt,.app-header .vc-txt,.app-header #logout span{
+  .app-header .mode-toggle span,.app-header .reset-avance .ra-txt,.app-header .vc-txt{
     position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
   .app-header .mode-toggle{padding:0 10px}
   .visitar-cebollo{padding:0 6px}
