@@ -1605,18 +1605,8 @@ html{-webkit-tap-highlight-color:transparent}
 .racha-fuego.sale{animation:rf-sale .18s ease-in forwards}
 @keyframes rf-entra{from{opacity:0; transform:scale(.85)}}
 @keyframes rf-sale{to{opacity:0; transform:scale(.92)}}
-/* Escena: Cebollo a la izquierda mirando la llama; al encenderse levanta los brazos y salta */
-.rf-escena{display:flex; align-items:flex-end; justify-content:center; gap:4px; height:170px; margin:0 auto}
+.rf-escena{display:flex; justify-content:center; height:170px; margin:0 auto}
 .rf-fuego{position:relative; width:150px; height:170px; flex:none}
-.rf-ceb{position:relative; width:104px; height:132px; flex:none; margin-bottom:6px}
-.rf-ceb .emote-fig{transform-origin:50% 100%}
-.rf-ceb-festeja{opacity:0}
-.racha-fuego.encender .rf-ceb-mira{animation:rf-ceb-sale .01s linear .5s forwards}
-.racha-fuego.encender .rf-ceb-festeja{animation:rf-ceb-salta .7s cubic-bezier(.3,1.5,.5,1) .5s forwards, rf-ceb-baila 1.4s ease-in-out 1.3s infinite}
-@keyframes rf-ceb-sale{to{opacity:0}}
-@keyframes rf-ceb-salta{0%{opacity:1; transform:translateY(0) scale(1,.9)} 35%{opacity:1; transform:translateY(-34px) scale(.95,1.06)}
-  70%{transform:translateY(0) scale(1.06,.92)} 100%{opacity:1; transform:translateY(0) scale(1)}}
-@keyframes rf-ceb-baila{0%,100%{transform:rotate(0)} 25%{transform:rotate(-4deg)} 75%{transform:rotate(4deg)}}
 .rf-brillo{position:absolute; left:50%; top:58%; width:220px; height:220px; translate:-50% -50%; border-radius:50%;
   background:radial-gradient(circle, rgba(255,160,40,.55) 0%, rgba(255,110,30,.18) 45%, transparent 70%); opacity:0; scale:.3}
 .rf-llama{position:absolute; left:50%; bottom:6px; width:120px; height:150px; translate:-50% 0; transform-origin:50% 100%;
@@ -1664,5 +1654,20 @@ html{-webkit-tap-highlight-color:transparent}
   .racha-fuego .rf-llama{filter:none; opacity:1; scale:1} .racha-fuego .rf-llama .rf-int{scale:1; opacity:1}
   .racha-fuego .rf-brillo{opacity:1; scale:1} .racha-fuego .rf-viejo{opacity:0} .racha-fuego .rf-nuevo{transform:none; opacity:1}
   .racha-fuego .rf-semana li.hoy .rf-bola{scale:1; color:#fff; background:linear-gradient(to top,#ff5a1f,#ffb43a)}
-  .racha-fuego .rf-ceb-mira{opacity:0} .racha-fuego .rf-ceb-festeja{opacity:1}
 }
+
+/* Racha de la portada (junto a Cebollo) que se enciende en su sitio */
+.streak-chip{position:relative}
+.streak-chip.apagada svg{filter:grayscale(1); opacity:.5}
+.streak-chip.apagada{color:var(--muted)}
+.streak-chip.prende svg{animation:rc-prende .7s cubic-bezier(.3,1.6,.5,1)}
+.streak-chip.prende{animation:rc-chip .5s cubic-bezier(.3,1.6,.5,1)}
+.streak-chip b.rc-salta{display:inline-block; animation:rc-num .45s cubic-bezier(.3,1.6,.5,1)}
+.rc-chispas{position:absolute; left:18px; top:50%; width:0; height:0; pointer-events:none}
+.rc-chispas i{position:absolute; width:5px; height:5px; margin:-2px; border-radius:50%; background:#ffc23a; box-shadow:0 0 6px #ff8a1f;
+  animation:rf-chispa var(--t) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes rc-prende{0%{filter:grayscale(1); opacity:.5; transform:scale(.8)} 40%{filter:grayscale(0) drop-shadow(0 0 10px #ff9a1f); opacity:1; transform:scale(2.1) rotate(-8deg)} 100%{filter:none; transform:scale(1)}}
+@keyframes rc-chip{40%{transform:scale(1.12)}}
+@keyframes rc-num{0%{transform:translateY(0)} 35%{transform:translateY(-70%); opacity:0} 36%{transform:translateY(70%); opacity:0} 100%{transform:translateY(0); opacity:1}}
+@media (prefers-reduced-motion:reduce){ .streak-chip.prende,.streak-chip.prende svg,.streak-chip b.rc-salta,.rc-chispas i{animation:none} }
+.streak-chip.on svg{fill:#ff8a1f; stroke:#e8590c}
