@@ -1582,9 +1582,10 @@ html{-webkit-tap-highlight-color:transparent}
 .cw-teclado[data-modo="h"] .cwt-borrar{flex:1.6 1 0; max-width:70px}
 /* Vertical: el teclado ocupa todo el ancho menos una columna en el borde derecho, donde va la palabra (--cwt-col). */
 .cw-teclado[data-modo="v"]{left:0; bottom:0; right:var(--cwt-col, 84px); border-radius:0 18px 0 0; padding:12px 10px calc(12px + env(safe-area-inset-bottom)); animation-name:cwt-entra}
-.cwt-rejilla{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
-.cw-teclado[data-modo="v"] button{height:58px; font-size:24px}
-.cw-teclado[data-modo="v"] .cwt-borrar{grid-column:span 2}
+.cw-teclado[data-modo="v"]{display:flex; flex-direction:column; gap:8px}
+.cw-teclado[data-modo="v"] .cwt-fila{gap:7px}
+.cw-teclado[data-modo="v"] button{flex:0 0 calc((100% - 28px) / 5); height:58px; font-size:24px}
+.cw-teclado[data-modo="v"] .cwt-borrar{flex-basis:calc((100% - 28px) / 5 * 2 + 7px)}
 @keyframes cwt-sube{from{transform:translateY(100%)}}
 @keyframes cwt-entra{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){ .cw-teclado,.cw-teclado button,.cwt-globo{animation:none; transition:none} }

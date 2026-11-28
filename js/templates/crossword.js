@@ -339,7 +339,8 @@ export default {
       const borrar = `<button type="button" tabindex="-1" class="cwt-borrar" data-t="borrar" aria-label="Borrar">${BORRAR}</button>`;
       teclado.innerHTML = d === 'h'
         ? ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((f, i) => `<div class="cwt-fila">${[...f].map(k).join('')}${i === 2 ? borrar : ''}</div>`).join('')
-        : `<div class="cwt-rejilla">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k).join('')}${borrar}</div>`;
+        // Vertical: QWERTY partido en filas de 5 (cada fila del teclado normal en dos mitades), para que quepa en la columna.
+        : ['QWERT', 'YUIOP', 'ASDFG', 'HJKL', 'ZXCVB', 'NM'].map((f, i) => `<div class="cwt-fila">${[...f].map(k).join('')}${i === 5 ? borrar : ''}</div>`).join('');
     };
 
     // Con el tablero ampliado la página se vuelve desplazable y el navegador la corre para mostrar la casilla:
