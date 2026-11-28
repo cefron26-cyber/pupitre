@@ -59,8 +59,8 @@ export async function retosList(root, { user }) {
     // Abierto pero sin con qué jugar: candado en la esquina; el requisito se explica una sola vez arriba o al tocar.
     const espera = open && !need;
     return `<li class="reto ${open ? 'open' : 'locked'}${espera ? ' espera' : ''}" data-id="${r.id}"${espera ? ` data-falta="${r.id === 'maraton' ? 'Primero termina una unidad.' : 'Primero termina una actividad.'}" tabindex="0" role="button"` : ''}>
-      <div class="reto-ico" aria-hidden="true">${open ? icons[r.icon] : icons.lock}${espera ? `<span class="reto-candado">${icons.lock}</span>` : ''}</div>
-      <div class="reto-txt"><div class="reto-top"><b>${esc(r.name)}</b><span class="badge ${open ? 'done' : 'todo'}">Nivel ${r.level}</span></div>
+      <div class="reto-ico" aria-hidden="true">${open ? icons[r.icon] : icons.lock}</div>
+      <div class="reto-txt"><div class="reto-top"><b>${esc(r.name)}</b><span class="badge ${open ? 'done' : 'todo'}">Nivel ${r.level}</span>${espera ? `<span class="reto-candado" title="Aún no se puede jugar">${icons.lock}</span>` : ''}</div>
         <p class="small">${esc(r.desc)}</p>
         ${open ? (b || xpToday(r.id) ? `<p class="small muted">${b ? `Tu récord: <b>${b.score}/${b.maxScore}</b>` : ''}${b && xpToday(r.id) ? ' · ' : ''}${xpToday(r.id) ? 'Hoy ya ganaste sus puntos' : ''}</p>` : '')
           : `<p class="small muted">Se abre en el nivel ${r.level}</p>`}

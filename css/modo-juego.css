@@ -624,10 +624,9 @@
   .list > .item > .btn.ir{width:40px; min-width:40px; min-height:40px}
 }
 
-/* Retos que aún no se pueden jugar: candado en la esquina del icono; el requisito sale una vez arriba y al tocar. */
-.reto-ico{position:relative}
-.reto-candado{position:absolute; right:-6px; bottom:-6px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:var(--ink); color:#fff}
-.reto-candado svg{width:14px; height:14px}
+/* Retos que aún no se pueden jugar: candado aparte, junto al nivel; el requisito sale una vez arriba y al tocar. */
+.reto-candado{flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:var(--ink); color:#fff}
+.reto-candado svg{width:16px; height:16px}
 :root[data-modo="juego"] .reto-candado{border-radius:0; clip-path:var(--px-step)}
 .reto.espera{cursor:pointer}
 .reto.espera .reto-ico > svg{opacity:.55}
