@@ -9,7 +9,7 @@ import { templateArt } from '../iconos.js';
 import { mountPlayer } from '../player.js';
 import { getLang } from '../i18n.js';
 import { UNIT_THEME } from '../temas.js';
-import { mostrarRacha } from '../racha-fuego.js';
+import { mostrarRacha, prepararChip } from '../racha-fuego.js';
 import { tieneExplicacion, montarExplicacion, videoHTML, youtube } from '../explicacion.js';
 import { progressOf, activityIdsOf, xpFor, STATUS, UNIT_BONUS_XP, statusLabel, UNIT_MAX_TRIES, points, starsOf, contentHash, reviewQuestions, REVIEW_XP, RETOS, faseDe, rangoDe, siguienteRango } from '../logic.js';
 
@@ -60,7 +60,7 @@ export async function celebrarRacha(user) {
   if (!racha.hoy || !racha.dias || document.querySelector('.racha-fuego')) return;
   const hoy = dayKey(new Date());
   try { if (localStorage.getItem(rachaVistaKey(user.id)) === hoy) return; localStorage.setItem(rachaVistaKey(user.id), hoy); } catch { return; }
-  await mostrarRacha({ dias: racha.dias, activos: new Set(await attempts.activeDays(user.id)), dayKey, ropa: prefsOf(user).ropa });
+  await mostrarRacha({ dias: racha.dias, activos: new Set(await attempts.activeDays(user.id)), dayKey });
 }
 export const streakHTML = ({ dias, hoy }) => `<span class="streak-chip ${hoy ? 'on' : ''}" title="${hoy ? 'Meta de hoy cumplida' : 'Termina una actividad hoy para mantener tu racha'}">
   ${icons.flame}<b>${dias}</b> ${dias === 1 ? 'día' : 'días'}</span>`;
@@ -223,9 +223,16 @@ async function drawHero(box, user) {
   const b = $('#open-chest', box);
   if (b) b.onclick = () => { b.disabled = true; openDailyChest(user); };
   // Prenda de racha recién ganada: se celebra encima de la portada ya pintada.
-  // Primero la racha encendiéndose (si toca hoy), luego las prendas de racha.
+  // La racha junto a Cebollo se enciende en su sitio la primera vez que se vuelve a la portada tras cumplir la meta del día.
+  let prender = null;
+  if (racha.hoy && racha.dias) {
+    const k = `plat.rachaChip.${user.id}`, hoy = dayKey(new Date());
+    try { if (localStorage.getItem(k) !== hoy) { localStorage.setItem(k, hoy); prender = prepararChip(box.querySelector('.streak-chip'), racha.dias); } } catch { /* sin almacenamiento */ }
+  }
+  // Primero la ventana de la racha (si no salió antes), luego la racha de la portada se enciende y después las prendas.
   (async () => {
     await celebrarRacha(user);
+    if (prender) await new Promise(r => setTimeout(() => { prender(); setTimeout(r, 1200); }, 350));
     if (nuevos.length) { for (const n of nuevos) await premioRachaDialog(user, n); dispatchEvent(new Event('plat-refresh')); }
   })();
 }

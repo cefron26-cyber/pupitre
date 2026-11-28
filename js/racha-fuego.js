@@ -4,7 +4,6 @@
 import { el } from './ui.js';
 import { getLang } from './i18n.js';
 import { audio, tone, noise, vary } from './sfx.js';
-import { emoteFig } from './cebollo.js';
 
 const silencio = () => { try { return localStorage.getItem('plat.sonido') === 'off'; } catch { return false; } };
 const vibrar = p => { try { navigator.vibrate?.(p); } catch { /* sin vibración */ } };
@@ -41,7 +40,7 @@ function sonar() {
  * Muestra la celebración. dias = racha nueva; activos = Set de 'AAAA-MM-DD' con actividad; dayKey = cómo se arma esa clave.
  * Devuelve una promesa que se cumple al cerrar.
  */
-export function mostrarRacha({ dias, activos, dayKey, ropa }) {
+export function mostrarRacha({ dias, activos, dayKey }) {
   const lang = getLang() === 'en' ? 'en' : 'es', T = TXT[lang];
   const hoy = new Date();
   const lunes = new Date(hoy); lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
@@ -53,10 +52,7 @@ export function mostrarRacha({ dias, activos, dayKey, ropa }) {
   const chispas = Array.from({ length: 14 }, (_, i) =>
     `<i style="--x:${Math.round((Math.random() * 2 - 1) * 90)}px; --y:${-90 - Math.round(Math.random() * 90)}px; --t:${(.7 + Math.random() * .6).toFixed(2)}s; --d:${(.5 + i * .025).toFixed(3)}s"></i>`).join('');
   const d = el(`<dialog class="racha-fuego" data-no-i18n aria-label="${T.titulo(dias)}">
-    <div class="rf-escena">
-      <div class="rf-ceb emote-caja" aria-hidden="true">${emoteFig('sonrisa', ropa, 'rf-ceb-mira')}${emoteFig('brazos', ropa, 'rf-ceb-festeja')}</div>
-      <div class="rf-fuego"><div class="rf-brillo"></div>${LLAMA}<div class="rf-chispas" aria-hidden="true">${chispas}</div></div>
-    </div>
+    <div class="rf-escena"><div class="rf-fuego"><div class="rf-brillo"></div>${LLAMA}<div class="rf-chispas" aria-hidden="true">${chispas}</div></div></div>
     <div class="rf-num" aria-hidden="true"><span class="rf-viejo">${Math.max(0, dias - 1)}</span><span class="rf-nuevo">${dias}</span></div>
     <p class="rf-dias">${T.dia(dias)}</p>
     <h2>${T.titulo(dias)}</h2>
@@ -74,4 +70,28 @@ export function mostrarRacha({ dias, activos, dayKey, ropa }) {
     setTimeout(() => vibrar([18, 60, 28]), 450);
     setTimeout(() => vibrar(24), 950);
   });
+}
+
+// La racha de la portada (junto a Cebollo) se enciende en su sitio: queda apagada con el número de ayer y, al llamar a la
+// función que devuelve, la llama prende con chispas y el número salta al de hoy. Una vez al día.
+export function prepararChip(chip, dias) {
+  if (!chip) return null;
+  const b = chip.querySelector('b');
+  chip.classList.remove('on'); chip.classList.add('apagada');
+  if (b) b.textContent = Math.max(0, dias - 1);
+  return () => {
+    const chispas = el(`<span class="rc-chispas" aria-hidden="true">${Array.from({ length: 8 }, () =>
+      `<i style="--x:${Math.round((Math.random() * 2 - 1) * 26)}px; --y:${-22 - Math.round(Math.random() * 22)}px; --t:${(.5 + Math.random() * .4).toFixed(2)}s"></i>`).join('')}</span>`);
+    chip.append(chispas);
+    chip.classList.remove('apagada'); chip.classList.add('on', 'prende');
+    if (b) { b.classList.add('rc-salta'); setTimeout(() => { b.textContent = dias; }, 160); }
+    if (!silencio()) try {
+      if (audio()) {
+        noise(.35, { filter: 'lowpass', freq: 400, to: 2400, q: .8, vol: .16, a: .05 });
+        tone(659.25, .25, { type: 'triangle', vol: .1, at: .18 }); tone(987.77, .35, { type: 'triangle', vol: .09, at: .27 });
+      }
+    } catch { /* sin sonido */ }
+    vibrar([14, 40, 20]);
+    setTimeout(() => { chispas.remove(); chip.classList.remove('prende'); b?.classList.remove('rc-salta'); }, 1300);
+  };
 }
