@@ -321,7 +321,7 @@ export default {
         if (conTeclado) {
           const kTop = teclado.offsetTop, kRight = teclado.offsetLeft + teclado.offsetWidth; // sin transform (animación)
           F = { top: Math.max(vTop, pista.getBoundingClientRect().bottom) + 8, bottom: (p.dir === 'h' ? kTop : vBot) - 8,
-            left: (p.dir === 'v' ? kRight : 0) + 8, right: document.documentElement.clientWidth - 8 };
+            left: p.dir === 'v' ? kRight + 4 : 8, right: document.documentElement.clientWidth - (p.dir === 'v' ? 4 : 8) };
           board.style.overflow = 'visible';
           board.style.clipPath = `inset(${F.top - br.top}px ${br.right - F.right}px ${br.bottom - F.bottom}px ${F.left - br.left}px)`;
         } else {
@@ -331,13 +331,15 @@ export default {
         if (ay1 - ay0 < cel * 2.5) { ay0 = br.top - gy; ay1 = br.bottom - gy; }
         if (ax1 - ax0 < cel * 2.5) { ax0 = br.left - gx; ax1 = br.right - gx; }
         // Casillas de hasta 64px (horizontal) u 80px (vertical con teclado a la izquierda: sobra ancho).
-        let z = Math.min((p.dir === 'v' && conTeclado ? 80 : 64) / cel, (ax1 - ax0) / (x1 - x0 + 2 * m), conTeclado ? 4.5 : 3.5);
+        // Vertical con teclado: la palabra va sola en la columna del borde derecho (casi sin margen a los lados).
+        const anchoPal = p.dir === 'v' && conTeclado ? (x1 - x0) * 1.12 : x1 - x0 + 2 * m;
+        let z = Math.min((p.dir === 'v' && conTeclado ? 80 : 64) / cel, (ax1 - ax0) / anchoPal, conTeclado ? 4.5 : 3.5);
         // Palabra vertical: entera si cabe; si es muy larga, unas 4-5 casillas a la vez siguiendo al cursor.
         if (p.dir === 'v') z = Math.min(z, Math.max((ay1 - ay0) / (y1 - y0 + 2 * m), (ay1 - ay0) / (cel * 5.3), 1));
         z = Math.max(1, z);
         if (z > 1.12 || conTeclado) {
           const cc = cur && inputs[cur] ? inputs[cur].parentElement : cs[0];
-          const cx = z * (x1 - x0 + 2 * m) <= ax1 - ax0 ? (x0 + x1) / 2 : cc.offsetLeft + cc.offsetWidth / 2;
+          const cx = z * anchoPal <= ax1 - ax0 + 1 ? (x0 + x1) / 2 : cc.offsetLeft + cc.offsetWidth / 2;
           const cy = z * (y1 - y0 + 2 * m) <= ay1 - ay0 ? (y0 + y1) / 2 : cc.offsetTop + cc.offsetHeight / 2;
           let tx = (ax0 + ax1) / 2 - z * cx, ty = (ay0 + ay1) / 2 - z * cy;
           if (!conTeclado) {
