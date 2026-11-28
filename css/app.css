@@ -1597,38 +1597,57 @@ html{-webkit-tap-highlight-color:transparent}
 .app-version{font-size:10.5px; font-weight:700; letter-spacing:.3px; color:var(--muted); opacity:.75; margin-top:2px; line-height:1}
 .login-version{text-align:center; margin:12px 0 0}
 
-/* ---------- Racha encendiéndose (2026-11-28) ---------- */
-.racha-fuego{border:0; padding:28px 22px 24px; width:min(92vw,380px); max-height:none; border-radius:24px; text-align:center; overflow:visible;
-  background:radial-gradient(120% 70% at 50% 18%, #3a1c6e 0%, #1d1145 60%, #140b33 100%); color:#fff; box-shadow:0 20px 60px rgba(0,0,0,.45);
-  animation:rf-entra .28s cubic-bezier(.3,1.4,.5,1)}
-.racha-fuego::backdrop{background:rgba(12,6,32,.72); backdrop-filter:blur(2px)}
+/* ---------- Racha encendiéndose (2026-11-28) ----------
+   Ventana con la estética de la app: tarjeta normal en modo serio y ventana pixel (crema, borde dorado en escalones)
+   en modo juego. La llama va en un panel hundido con cielo de noche. */
+.racha-fuego{border:0; padding:16px 16px 18px; width:min(92vw,380px); max-height:none; border-radius:24px; text-align:center; overflow:visible;
+  background:var(--card); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.35); animation:rf-entra .28s cubic-bezier(.3,1.4,.5,1)}
+.racha-fuego::backdrop{background:rgba(12,6,32,.7); backdrop-filter:blur(2px)}
 .racha-fuego.sale{animation:rf-sale .18s ease-in forwards}
 @keyframes rf-entra{from{opacity:0; transform:scale(.85)}}
 @keyframes rf-sale{to{opacity:0; transform:scale(.92)}}
-.rf-escena{display:flex; justify-content:center; height:170px; margin:0 auto}
-.rf-fuego{position:relative; width:150px; height:170px; flex:none}
-.rf-brillo{position:absolute; left:50%; top:58%; width:220px; height:220px; translate:-50% -50%; border-radius:50%;
-  background:radial-gradient(circle, rgba(255,160,40,.55) 0%, rgba(255,110,30,.18) 45%, transparent 70%); opacity:0; scale:.3}
-.rf-llama{position:absolute; left:50%; bottom:6px; width:120px; height:150px; translate:-50% 0; transform-origin:50% 100%;
-  filter:grayscale(1) brightness(.55); opacity:.7; scale:.72}
-.rf-llama .rf-int{transform-origin:60px 140px; scale:.2; opacity:0}
-.rf-chispas{position:absolute; left:50%; bottom:40px; width:0; height:0}
-.rf-chispas i{position:absolute; width:7px; height:7px; margin:-3px; border-radius:50%; background:#ffd24a; box-shadow:0 0 8px #ff9a1f; opacity:0}
-.rf-num{position:relative; height:64px; margin-top:4px; overflow:hidden; font:800 56px/64px "Lexend",var(--font); color:#ffb43a; text-shadow:0 3px 0 #b5470f}
+.rf-escena{position:relative; display:flex; justify-content:center; align-items:flex-end; height:176px; border-radius:16px; overflow:hidden;
+  background:radial-gradient(circle at 50% 75%, #4a2a8c 0%, #2a1660 45%, #170c3a 100%)}
+/* Estrellitas del cielo (puntos pixel) */
+.rf-escena::before{content:""; position:absolute; inset:0; opacity:.8;
+  background:radial-gradient(2px 2px at 14% 22%, #fff 99%, transparent), radial-gradient(2px 2px at 80% 16%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 66% 40%, #ffe9a8 99%, transparent), radial-gradient(2px 2px at 26% 58%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 90% 64%, #fff 99%, transparent), radial-gradient(2px 2px at 40% 12%, #ffe9a8 99%, transparent)}
+/* Suelo pixel bajo la llama */
+.rf-escena::after{content:""; position:absolute; left:0; right:0; bottom:0; height:16px; background:#2b1a52; box-shadow:inset 0 4px 0 #3d2770}
+.rf-fuego{position:relative; z-index:1; width:150px; height:170px; flex:none}
+.rf-num{position:relative; height:60px; margin-top:12px; overflow:hidden; font:800 52px/60px "Lexend",var(--font); color:#f06a1a; text-shadow:0 3px 0 #b5470f}
 .rf-num span{position:absolute; inset:0}
 .rf-nuevo{transform:translateY(100%); opacity:0}
-.rf-dias{margin:-4px 0 6px; font-weight:700; color:#ffcf7a; text-transform:uppercase; letter-spacing:1px; font-size:14px}
-.racha-fuego h2{margin:0 0 14px; font-size:24px; color:#fff}
-.rf-semana{list-style:none; margin:0 auto 12px; padding:10px 12px; display:flex; justify-content:space-between; gap:4px; max-width:310px;
-  border-radius:16px; background:rgba(255,255,255,.08)}
-.rf-semana li{display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:700; color:rgba(255,255,255,.65)}
-.rf-bola{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:15px; color:#fff; background:rgba(255,255,255,.14)}
-.rf-semana li.si .rf-bola{background:linear-gradient(to top,#ff5a1f,#ffb43a)}
-.rf-semana li.futuro{opacity:.45}
-.rf-semana li.hoy{color:#fff}
-.rf-semana li.hoy .rf-bola{background:rgba(255,255,255,.14); color:transparent; scale:.8}
-.rf-sub{margin:0 0 16px; font-size:14px; color:rgba(255,255,255,.75)}
-:root .racha-fuego .btn.rf-ok{width:100%; min-height:50px; border-radius:16px; clip-path:none; font-size:18px; background:linear-gradient(to top,#ff6a1f,#ffa53a); color:#fff; border:0; box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.rf-dias{margin:0 0 4px; font-weight:800; color:#c2410c; text-transform:uppercase; letter-spacing:1px; font-size:13px}
+.racha-fuego h2{margin:0 0 12px; font-size:24px; color:var(--ink)}
+.rf-semana{list-style:none; margin:0 auto 10px; padding:10px 12px; display:flex; justify-content:space-between; gap:4px; border-radius:16px; background:var(--accent-soft)}
+.rf-semana li{display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:700; color:var(--muted)}
+.rf-bola{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:15px; font-weight:800; color:#fff; background:var(--line)}
+.rf-semana li.si .rf-bola{background:linear-gradient(to top,#f2541b,#ffa53a)}
+.rf-semana li.futuro{opacity:.5}
+.rf-semana li.hoy{color:var(--ink)}
+.rf-semana li.hoy .rf-bola{color:transparent; scale:.8}
+.rf-sub{margin:0 0 14px; font-size:14px; color:var(--muted)}
+.racha-fuego .btn.rf-ok{width:100%; min-height:50px; font-size:18px}
+
+/* Modo juego: ventana pixel como las demás */
+:root[data-modo="juego"] .racha-fuego{background:var(--px-fondo); color:var(--ink); border:4px solid var(--px-borde); border-radius:0;
+  clip-path:var(--px-step); padding:18px 18px 20px; box-shadow:inset 0 4px 0 var(--px-luz), inset 0 -5px 0 var(--px-sombra)}
+:root[data-modo="juego"] .rf-escena{border-radius:0; clip-path:var(--px-step); box-shadow:inset 0 0 0 3px var(--px-borde), inset 0 7px 0 rgba(0,0,0,.28)}
+:root[data-modo="juego"] .rf-num{height:52px; margin-top:16px; font:400 40px/52px "Pixel",monospace; color:#ffd23f;
+  text-shadow:3px 0 0 var(--tinta,#1b1030),-3px 0 0 var(--tinta,#1b1030),0 3px 0 var(--tinta,#1b1030),0 -3px 0 var(--tinta,#1b1030),3px 5px 0 rgba(10,4,40,.25)}
+:root[data-modo="juego"] .rf-dias{color:var(--ink); opacity:.75}
+:root[data-modo="juego"] .racha-fuego h2{font-family:"Fredoka","Trebuchet MS",sans-serif; font-weight:600; font-size:28px; line-height:1.15; color:#ffd23f;
+  text-shadow:3px 0 0 var(--tinta,#1b1030),-3px 0 0 var(--tinta,#1b1030),0 3px 0 var(--tinta,#1b1030),0 -3px 0 var(--tinta,#1b1030),
+    2px 2px 0 var(--tinta,#1b1030),-2px 2px 0 var(--tinta,#1b1030),2px -2px 0 var(--tinta,#1b1030),-2px -2px 0 var(--tinta,#1b1030)}
+:root[data-modo="juego"] .rf-semana{border-radius:0; clip-path:var(--px-step); background:var(--hd-chip); box-shadow:inset 0 -4px 0 var(--px-borde)}
+:root[data-modo="juego"] .rf-semana li{color:var(--ink)}
+:root[data-modo="juego"] .rf-bola{border-radius:0; clip-path:var(--px-step); background:var(--px-fondo); box-shadow:inset 0 0 0 3px var(--px-borde)}
+:root[data-modo="juego"] .rf-semana li.si .rf-bola{background:#ff8a1f; box-shadow:inset 0 0 0 3px #b8430f, inset 0 -4px 0 #d9600f}
+:root[data-modo="juego"] .rf-sub{color:var(--ink); opacity:.8}
+:root[data-modo="juego"] .racha-fuego .btn.rf-ok{border-radius:0; clip-path:var(--px-step); background:#1f3a68; color:#fff; border:0;
+  box-shadow:inset 0 -4px 0 #0e1d3a, inset 0 3px 0 #3a5a94}
 /* Secuencia: la llama gris se enciende (0.45s), salen chispas, salta el número (0.9s) y se marca hoy (1.2s); luego la llama ondea. */
 .racha-fuego.encender .rf-llama{animation:rf-prende .7s cubic-bezier(.3,1.5,.5,1) .4s forwards, rf-ondea 1.6s ease-in-out 1.2s infinite}
 .racha-fuego.encender .rf-llama .rf-int{animation:rf-int-prende .5s cubic-bezier(.3,1.6,.5,1) .6s forwards, rf-int-ondea 1.1s ease-in-out 1.2s infinite}
@@ -1648,7 +1667,7 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes rf-chispa{0%{opacity:1; transform:translate(0,0) scale(1)} 100%{opacity:0; transform:translate(var(--x),var(--y)) scale(.3)}}
 @keyframes rf-num-sale{to{transform:translateY(-100%); opacity:0}}
 @keyframes rf-num-entra{0%{transform:translateY(100%); opacity:0} 100%{transform:translateY(0); opacity:1}}
-@keyframes rf-hoy{0%{scale:.8; color:transparent} 60%{scale:1.25} 100%{scale:1; color:#fff; background:linear-gradient(to top,#ff5a1f,#ffb43a)}}
+@keyframes rf-hoy{0%{scale:.8; color:transparent} 60%{scale:1.25} 100%{scale:1; color:#fff; background:linear-gradient(to top,#f2541b,#ffa53a)}}
 @media (prefers-reduced-motion:reduce){
   .racha-fuego,.racha-fuego *{animation:none !important}
   .racha-fuego .rf-llama{filter:none; opacity:1; scale:1} .racha-fuego .rf-llama .rf-int{scale:1; opacity:1}
@@ -1675,3 +1694,8 @@ html{-webkit-tap-highlight-color:transparent}
 .streak-chip.on svg{fill:#ffe066; stroke:#fff; color:#fff}
 :root[data-modo="juego"] .streak-chip.on{background:linear-gradient(to top,#f2541b,#ffa53a);
   box-shadow:inset 0 0 0 3px #b8430f, inset 0 4px 0 #ffc77a, inset 0 -5px 0 #c94a12}
+:root[data-modo="juego"] .racha-fuego.encender .rf-semana li.hoy .rf-bola{animation-name:rf-hoy-px}
+@keyframes rf-hoy-px{0%{scale:.8; color:transparent} 60%{scale:1.25} 100%{scale:1; color:#fff; background:#ff8a1f; box-shadow:inset 0 0 0 3px #b8430f, inset 0 -4px 0 #d9600f}}
+@media (prefers-reduced-motion:reduce){ :root[data-modo="juego"] .racha-fuego .rf-semana li.hoy .rf-bola{background:#ff8a1f; box-shadow:inset 0 0 0 3px #b8430f} }
+.rf-escena .rf-llama{bottom:14px; height:138px; width:110px}
+.rf-escena .rf-chispas{bottom:54px}
