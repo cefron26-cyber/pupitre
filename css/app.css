@@ -1592,3 +1592,7 @@ html{-webkit-tap-highlight-color:transparent}
 /* Casillas de palabras ya resueltas: no se tocan (input disabled), pero se ven igual que antes */
 .cw-cell.cerrada{cursor:default}
 .cw-cell.cerrada input{pointer-events:none; opacity:1; -webkit-text-fill-color:currentColor}
+/* Versión de la app, pequeña junto al logo (para saber si el navegador ya cargó lo último) */
+.brand{position:relative}
+.app-version{font-size:10.5px; font-weight:700; letter-spacing:.3px; color:var(--muted); opacity:.75; margin-top:2px; line-height:1}
+.login-version{text-align:center; margin:12px 0 0}

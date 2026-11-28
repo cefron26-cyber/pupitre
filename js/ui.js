@@ -1,4 +1,5 @@
 import { langToggleHTML } from './i18n.js';
+import { VERSION } from './version.js';
 // Utilidades de interfaz compartidas.
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -184,7 +185,7 @@ export function headerHTML({ school = {}, user, nav = [], active = '', xp = null
   return `<button class="skip-link" id="skip" type="button">Saltar al contenido</button>
   <header class="app-header">
     <div class="bar">
-      <div class="brand">${brandHTML(school, 40)}</div>
+      <div class="brand">${brandHTML(school, 40)}<span class="app-version" data-no-i18n title="Versión de Pupitre">v${VERSION}</span></div>
       <div class="user-box">
         ${modeBtn}
         ${xp !== null && !student ? `<span class="xp-chip" id="xp-chip" title="Tu experiencia acumulada">${icons.star}<span id="xp-val">${xp}</span> XP</span>` : ''}
