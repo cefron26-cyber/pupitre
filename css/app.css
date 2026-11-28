@@ -1588,3 +1588,6 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes cwt-sube{from{transform:translateY(100%)}}
 @keyframes cwt-entra{from{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){ .cw-teclado,.cw-teclado button,.cwt-globo{animation:none; transition:none} }
+/* Casillas de palabras ya resueltas: no se tocan (input disabled), pero se ven igual que antes */
+.cw-cell.cerrada{cursor:default}
+.cw-cell.cerrada input{pointer-events:none; opacity:1; -webkit-text-fill-color:currentColor}
