@@ -4,6 +4,7 @@ import { session, courses } from '../storage.js';
 import { esc, PICTURES, FEATURES, brandHTML } from '../ui.js';
 import { DEFAULT_PREFS } from '../rewards.js';
 import { cebolloMini } from '../cebollo.js';
+import { VERSION } from '../version.js';
 
 const EYE = `<svg class="eye-closed" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 9.5c2.6 4 6 6 9 6s6.4-2 9-6"/><path d="M6.9 13.2 5.7 16"/><path d="M12 15.5V18.6"/><path d="M17.1 13.2 18.3 16"/></svg>
@@ -22,6 +23,7 @@ export function renderLogin(root, school, onLogin) {
     </div>` : ''}
     <div id="pane"></div>
     <div class="demo"><b>Demo:</b> docente / 1234 &nbsp;·&nbsp; estudiante / 1234 &nbsp;·&nbsp; prueba / 1234${FEATURES.codeLogin ? '<br>Código <b>SEXTA6</b> → Estudiante Demo → 🐶 🐱 🦊' : ''}</div>
+    <p class="app-version login-version" data-no-i18n>v${VERSION}</p>
   </main></div>`;
   const pane = root.querySelector('#pane');
   const tabs = root.querySelectorAll('[data-m]');
