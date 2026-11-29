@@ -1,5 +1,5 @@
-// Crear unidad: el docente elige entre "Necesito ayuda" (asistente paso a paso + IA) y "La armo yo" (editor de siempre).
-// Asistente: 1 actividades → 2 tema y grado → 3 vocabulario (opcional) → 4 gramática (opcional) → 5 revisar → generar.
+// Crear unidad: el docente elige entre "Crear con IA" (asistente paso a paso) y "Hacerla a mano" (editor de siempre).
+// Asistente: una sola pantalla (tema y grado; ejercicios y lo opcional en desplegables) → generar.
 // La IA genera una actividad a la vez (plan gratis); nada se guarda hasta que el docente pulsa "Guardar unidad".
 import { activities, units, courses } from '../storage.js';
 import { gradeLabel } from '../logic.js';
@@ -8,10 +8,7 @@ import { templates } from '../templates/index.js';
 import { UNIT_THEME } from '../temas.js';
 import { templateArt } from '../iconos.js';
 import { estadoIA, generar, TIPOS_IA, asegurarClave } from '../ia.js';
-
-// Sin el ícono de destellos (estereotipo de IA, revisión 2026-11-19).
-const SPARK = '';
-const HAND = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+import { vigilarCambios } from '../salir.js';
 
 // Como Cambridge One: la unidad tiene 10 ejercicios cortos (máx. 20 preguntas). El docente elige los tipos
 // y se mezclan al azar (completar, quiz, lectura, quiz, completar…) hasta llegar a 10, sin dos iguales seguidos.
@@ -46,29 +43,18 @@ const PEDIDO = {
 const cantidadPara = (tipo, preguntas) => (tipo === 'classify' ? Math.ceil(preguntas / 2) : preguntas);
 const SUGERIDA = ['reorder', 'quiz', 'fill', 'listening', 'reading'];
 const GRAMATICA = ['Present simple', 'Present continuous', 'Past simple', 'Can / can\'t', 'There is / there are', 'Comparatives', 'Going to', 'Countable / uncountable', 'Possessive adjectives', 'Prepositions of place'];
-const PASOS = ['Actividades', 'Tema', 'Vocabulario', 'Gramática', 'Revisar'];
 
 // ---------- Elegir cómo crear ----------
-// Nueva unidad: va directo al editor; el asistente con IA queda como enlace dentro del editor (sin pantalla de "elige cómo").
-export async function unitStart() { location.hash = '#/t/units/manual'; }
-async function unitStartViejo(root) {
-  const ia = (await estadoIA()).activa;
-  root.innerHTML = `<div class="page-head"><div><a href="#/t/units" class="small">← Unidades</a>
-      <h1 style="margin-top:6px">Nueva unidad</h1><p class="muted">¿Cómo quieres crearla?</p></div></div>
-    <div class="uw-choice">
-      ${ia ? `<a class="uw-option ia" href="#/t/units/ayuda">` : '<div class="uw-option ia" aria-disabled="true">'}
-        <span class="uw-option-ico">${SPARK}</span>
-        <b>Necesito ayuda</b>
-        <span>Te guío paso a paso: eliges las actividades, el tema, el vocabulario y la gramática, y la IA crea la unidad completa. Luego la revisas.</span>
-        ${ia ? '<span class="uw-go">Empezar →</span>' : '<span class="uw-off">La IA no está activa en este servidor.</span>'}
-      ${ia ? '</a>' : '</div>'}
-      <a class="uw-option" href="#/t/units/manual">
-        <span class="uw-option-ico">${HAND}</span>
-        <b>La armo yo</b>
-        <span>Eliges actividades que ya tienes o creas cada una por tu cuenta, en el orden que quieras.</span>
-        <span class="uw-go">Abrir el editor →</span>
-      </a>
-    </div>`;
+// Dos botones grandes (pedido del docente, 2026-11-29): con IA (asistente) o a mano (editor de siempre).
+export async function unitStart(root) {
+  root.innerHTML = `<a href="#/t/units" class="back-link">← Biblioteca</a>
+    <div class="nu"><h1>Nueva unidad</h1>
+      <div class="nu-opciones">
+        <a class="nu-op ia" href="#/t/units/ayuda"><span class="nu-ico">${icons.bulb}</span>
+          <b>Crear con IA</b><span class="nu-txt">Dices el tema y la IA arma los ${TOTAL} ejercicios. Tú los revisas.</span></a>
+        <a class="nu-op" href="#/t/units/manual"><span class="nu-ico">${icons.pencil}</span>
+          <b>Hacerla a mano</b><span class="nu-txt">Tú eliges tus actividades o creas nuevas.</span></a>
+      </div></div>`;
 }
 
 // ---------- Asistente ----------
@@ -76,142 +62,102 @@ export async function unitWizard(root, { user }) {
   if (!(await estadoIA()).activa) { location.hash = '#/t/units/new'; return; }
   const grades = await courses.grades();
   let last = null; try { last = Number(localStorage.getItem('plat.lastGrade')) || null; } catch {}
-  const s = { paso: 0, tipos: [], grado: grades.includes(last) ? last : null, tema: '', titulo: '', vocabulario: '', gramatica: '' };
+  // La mezcla recomendada ya viene marcada: con escribir el tema basta (pocos clics, pedido del docente 2026-11-29).
+  const s = { tipos: [...SUGERIDA], grado: grades.includes(last) ? last : null, tema: '', titulo: '', vocabulario: '', gramatica: '' };
   const tipos = ORDEN.filter(t => TIPOS_IA.includes(t) && templates[t]);
+  let ctl = null; // la generación en curso; se detiene solo al salir de verdad de esta pantalla
 
-  root.innerHTML = `<div class="page-head"><div><a href="#/t/units/new" class="small">← Nueva unidad</a>
-      <h1 style="margin-top:6px">${SPARK} Crear unidad con ayuda</h1></div></div>
-    <ol class="uw-steps" id="pasos"></ol>
-    <form class="card uw-card" id="form" novalidate></form>`;
+  root.innerHTML = `<div class="ia1"><a href="#/t/units" class="back-link">← Biblioteca</a>
+    <h1>Unidad con IA</h1>
+    <form class="card uw-card" id="form" novalidate>
+      <div class="ia1-fila">
+        <div class="field"><label for="wTema">Tema</label>
+          <input id="wTema" maxlength="200" placeholder="Ej. Food and drinks · la comida y las bebidas"></div>
+        <div class="field"><label for="wGrado">Grado</label>
+          <select id="wGrado"><option value="">Elige…</option>${grades.map(g => `<option value="${g}" ${g === s.grado ? 'selected' : ''}>${gradeLabel(g)}</option>`).join('')}</select></div>
+      </div>
+      <details class="ia1-des" id="desEj"><summary><b>Ejercicios</b><span id="resEj"></span></summary>
+        <div class="ia1-dentro">
+          <div class="ia1-checks" role="group" aria-label="Tipos de ejercicio">${tipos.map(t =>
+            `<label title="${esc(NOMBRE[t][1])}"><input type="checkbox" value="${t}" ${s.tipos.includes(t) ? 'checked' : ''}>${esc(NOMBRE[t][0])}</label>`).join('')}</div>
+          <div id="planBox" aria-live="polite"></div>
+        </div></details>
+      <details class="ia1-des"><summary><b>Opcional</b><span>Nombre, vocabulario y gramática</span></summary>
+        <div class="ia1-dentro">
+          <div class="field"><label for="wTitulo">Nombre de la unidad</label>
+            <input id="wTitulo" maxlength="80" placeholder="Si lo dejas vacío, se usa el tema"></div>
+          <div class="field"><label for="wVoc">Vocabulario</label>
+            <textarea id="wVoc" rows="3" maxlength="600" placeholder="apple, bread, cheese, milk… Si lo dejas vacío, lo elige la IA."></textarea>
+            <p class="hint" id="wVocN"></p></div>
+          <div class="field" style="margin:0"><label for="wGram">Gramática</label>
+            <select id="wSug" aria-label="Sugerencias de gramática"><option value="">Elige una sugerencia o escribe abajo</option>${GRAMATICA.map(g => `<option>${esc(g)}</option>`).join('')}</select>
+            <input id="wGram" maxlength="400" placeholder="Ej. countable / uncountable with some and any" style="margin-top:8px"></div>
+        </div></details>
+      <p class="errors" id="err" hidden role="alert"></p>
+      <button class="btn ia1-crear" type="submit">Crear unidad con IA</button>
+    </form></div>`;
   const form = $('#form', root);
+  const tema = $('#wTema', form), grado = $('#wGrado', form), voc = $('#wVoc', form), gram = $('#wGram', form);
 
-  const pintarPasos = () => {
-    $('#pasos', root).innerHTML = PASOS.map((p, i) =>
-      `<li class="${i === s.paso ? 'now' : i < s.paso ? 'done' : ''}" ${i === s.paso ? 'aria-current="step"' : ''}><span>${i < s.paso ? '✓' : i + 1}</span><em class="uw-lbl">${p}</em></li>`).join('');
+  const avisoMezcla = () => (!s.tipos.length ? 'Elige al menos un tipo de ejercicio.'
+    : totalPreguntas(plan()) > PREGUNTAS ? `Emparejar y Clasificar necesitan más preguntas: combínalos con otros tipos para no pasar de ${PREGUNTAS}.` : '');
+  const pintarPlan = () => {
+    const lista = plan();
+    const recomendada = s.tipos.length === SUGERIDA.length && SUGERIDA.every(t => s.tipos.includes(t));
+    $('#resEj', form).textContent = !s.tipos.length ? 'Elige al menos un tipo'
+      : `${recomendada ? 'Mezcla recomendada' : `Tu mezcla (${s.tipos.length} tipo${s.tipos.length === 1 ? '' : 's'})`} · ${TOTAL} ejercicios`;
+    $('#planBox', form).innerHTML = lista.length ? `<ol class="uw-plan">${lista.map(x => `<li><span class="mini-art">${templateArt(x.tipo)}</span>${esc(NOMBRE[x.tipo][0])} <span class="muted">· ${x.preguntas}</span></li>`).join('')}</ol>
+      <div class="ia1-pie"><span><b>${TOTAL} ejercicios · ${totalPreguntas(lista)} preguntas</b> (máximo ${PREGUNTAS})</span>
+        <button class="btn ghost sm" type="button" data-mix>Mezclar otra vez</button></div>` : '';
+    $('[data-mix]', form)?.addEventListener('click', () => { s.mezcla = mezclar(s.tipos); pintarPlan(); $('[data-mix]', form)?.focus(); });
   };
-  const pie = (sig = 'Siguiente', { opcional = false } = {}) => `<p class="errors" id="err" hidden role="alert"></p>
-    <div class="row between uw-foot">
-      ${s.paso ? '<button class="btn ghost" type="button" data-back>← Atrás</button>' : '<span></span>'}
-      <div class="row">${opcional ? '<button class="btn ghost" type="button" data-skip>Saltar</button>' : ''}
-        <button class="btn" type="submit">${sig}</button></div></div>`;
-  const error = msg => { const e = $('#err', form); e.hidden = !msg; e.textContent = msg || ''; };
-  const ir = n => { s.paso = n; pintar(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  $$('.ia1-checks input', form).forEach(x => x.onchange = () => {
+    if (x.checked) s.tipos.push(x.value); else s.tipos = s.tipos.filter(t => t !== x.value);
+    s.mezcla = mezclar(s.tipos); pintarPlan();
+  });
+  const contar = () => { const k = palabrasDe(voc.value).length; $('#wVocN', form).textContent = k ? `${k} palabra${k === 1 ? '' : 's'}` : ''; };
+  voc.oninput = contar;
+  $('#wSug', form).onchange = e => {
+    const g = e.target.value, ya = gram.value.trim();
+    if (g && !ya.toLowerCase().includes(g.toLowerCase())) gram.value = ya ? `${ya}, ${g}` : g;
+    e.target.value = '';
+    gram.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  pintarPlan();
 
-  const vistas = [
-    // 1. Actividades
-    () => {
-      const lista = plan();
-      form.innerHTML = `<h2>¿Qué tipos de ejercicio quieres?</h2>
-        <p class="muted">${TOTAL} ejercicios en total, mezclados sin repetir el mismo tipo seguido.</p>
-        <button class="btn ghost sm" type="button" data-sug style="margin-bottom:14px">Usar la mezcla recomendada</button>
-        <div class="uw-types">${tipos.map(t => {
-          const pos = s.tipos.indexOf(t);
-          return `<button type="button" class="uw-type ${pos >= 0 ? 'on' : ''}" data-t="${t}" aria-pressed="${pos >= 0}">
-            <span class="tpl-ico">${templateArt(t)}</span>
-            <span class="tpl-txt"><b>${NOMBRE[t][0]}</b><span>${NOMBRE[t][1]}</span></span>
-            <span class="uw-pick" aria-hidden="true">${pos >= 0 ? '✓' : ''}</span></button>`;
-        }).join('')}</div>
-        ${lista.length ? `<div class="row between uw-plan-h"><h3 style="margin:0;font-size:16px">Así queda la unidad</h3>
-            <button class="btn ghost sm" type="button" data-mix>Mezclar otra vez</button></div>
-          <ol class="uw-plan">${lista.map(x => `<li><span class="mini-art">${templateArt(x.tipo)}</span>${esc(NOMBRE[x.tipo][0])} <span class="muted">· ${x.preguntas}</span></li>`).join('')}</ol>
-          <p class="uw-total"><b>${totalPreguntas(lista)} preguntas</b> en total (máximo ${PREGUNTAS}).</p>`
-          : '<p class="uw-total">Todavía no has elegido tipos de ejercicio.</p>'}
-
-        ${pie()}`;
-      $$('.uw-type', form).forEach(b => b.onclick = () => {
-        const t = b.dataset.t, i = s.tipos.indexOf(t);
-        if (i >= 0) s.tipos.splice(i, 1); else s.tipos.push(t);
-        s.mezcla = mezclar(s.tipos);
-        pintar();
-        $(`.uw-type[data-t="${t}"]`, form)?.focus();
-      });
-      $('[data-sug]', form).onclick = () => { s.tipos = [...SUGERIDA]; s.mezcla = mezclar(s.tipos); pintar(); };
-      $('[data-mix]', form)?.addEventListener('click', () => { s.mezcla = mezclar(s.tipos); pintar(); $('[data-mix]', form)?.focus(); });
-      return () => (!s.tipos.length ? 'Elige al menos un tipo de ejercicio.'
-        : totalPreguntas(lista) > PREGUNTAS ? `Emparejar y Clasificar necesitan más preguntas: combínalos con otros tipos para no pasar de ${PREGUNTAS}.` : '');
-    },
-    // 2. Tema y grado
-    () => {
-      form.innerHTML = `<h2>¿Qué tema vas a evaluar?</h2>
-        <div class="row" style="align-items:flex-start">
-          <div class="field grow"><label for="wTema">Tema de la unidad</label>
-            <input id="wTema" maxlength="200" placeholder="Ej. Food and drinks · la comida y las bebidas" value="${esc(s.tema)}"></div>
-          <div class="field" style="min-width:150px"><label for="wGrado">Grado</label>
-            <select id="wGrado"><option value="">Elige…</option>${grades.map(g => `<option value="${g}" ${g === s.grado ? 'selected' : ''}>${gradeLabel(g)}</option>`).join('')}</select></div>
-        </div>
-        <div class="field"><label for="wTitulo">Nombre de la unidad <span class="muted">(opcional)</span></label>
-          <input id="wTitulo" maxlength="80" placeholder="Si lo dejas vacío, se usa el tema" value="${esc(s.titulo)}"></div>
-        ${pie()}`;
-      $('#wTema', form).focus();
-      return () => {
-        s.tema = $('#wTema', form).value.trim(); s.grado = Number($('#wGrado', form).value) || null; s.titulo = $('#wTitulo', form).value.trim();
-        $('#wTema', form).classList.toggle('invalid', s.tema.length < 3); $('#wGrado', form).classList.toggle('invalid', !s.grado);
-        return [s.tema.length < 3 && 'Escribe el tema.', !s.grado && 'Elige el grado.'].filter(Boolean).join(' ');
-      };
-    },
-    // 3. Vocabulario
-    () => {
-      form.innerHTML = `<h2>¿Qué vocabulario te gustaría incluir? <span class="muted small">(opcional)</span></h2>
-        <p class="muted">Escribe las palabras separadas por comas o una por línea. Si lo dejas vacío, la IA elige el vocabulario típico del tema.</p>
-        <div class="field"><label for="wVoc">Vocabulario</label>
-          <textarea id="wVoc" rows="5" maxlength="600" placeholder="apple, bread, cheese, milk, rice, water…">${esc(s.vocabulario)}</textarea>
-          <p class="hint" id="wVocN"></p></div>
-        ${pie('Siguiente', { opcional: true })}`;
-      const t = $('#wVoc', form), n = $('#wVocN', form);
-      const contar = () => { const k = palabrasDe(t.value).length; n.textContent = k ? `${k} palabra${k === 1 ? '' : 's'}` : ''; };
-      t.oninput = contar; contar(); t.focus();
-      return () => { s.vocabulario = palabrasDe(t.value).join(', '); return ''; };
-    },
-    // 4. Gramática
-    () => {
-      form.innerHTML = `<h2>¿Qué gramática vas a evaluar? <span class="muted small">(opcional)</span></h2>
-        <p class="muted">Toca una sugerencia o escríbela. Si lo dejas vacío, las actividades se centran en el vocabulario.</p>
-        <div class="chips" style="margin:0 0 14px">${GRAMATICA.map(g => `<button type="button" class="chip-filter" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
-        <div class="field"><label for="wGram">Gramática</label>
-          <input id="wGram" maxlength="400" placeholder="Ej. countable / uncountable with some and any" value="${esc(s.gramatica)}"></div>
-        ${pie('Siguiente', { opcional: true })}`;
-      const inp = $('#wGram', form);
-      const marcar = () => $$('[data-g]', form).forEach(b => b.classList.toggle('active', inp.value.toLowerCase().includes(b.dataset.g.toLowerCase())));
-      $$('[data-g]', form).forEach(b => b.onclick = () => {
-        const v = inp.value.trim(), g = b.dataset.g;
-        inp.value = b.classList.contains('active') ? v.split(/\s*,\s*/).filter(x => x.toLowerCase() !== g.toLowerCase()).join(', ') : v ? `${v}, ${g}` : g;
-        marcar();
-      });
-      inp.oninput = marcar; marcar(); inp.focus();
-      return () => { s.gramatica = inp.value.trim(); return ''; };
-    },
-    // 5. Revisar
-    () => {
-      const lista = plan();
-      form.innerHTML = `<h2>Revisa y crea la unidad</h2>
-        <dl class="uw-sum">
-          <dt>Unidad</dt><dd>${esc(s.titulo || s.tema)} · ${gradeLabel(s.grado)}</dd>
-          <dt>Tema</dt><dd>${esc(s.tema)}</dd>
-          <dt>Vocabulario</dt><dd>${s.vocabulario ? esc(s.vocabulario) : '<span class="muted">Lo elige la IA</span>'}</dd>
-          <dt>Gramática</dt><dd>${s.gramatica ? esc(s.gramatica) : '<span class="muted">Sin gramática específica</span>'}</dd>
-          <dt>Ejercicios</dt><dd>${lista.map((x, i) => `${i + 1}. ${esc(NOMBRE[x.tipo][0])} (${x.preguntas})`).join(' · ')}</dd>
-          <dt>Preguntas</dt><dd>${totalPreguntas(lista)} en total</dd>
-        </dl>
-        <p class="small muted">La IA crea los ${lista.length} ejercicios uno por uno (en total, menos de un minuto). Después podrás revisarlos y editarlos antes de asignar.</p>
-        ${pie(`${SPARK} Crear unidad con IA`)}`;
-      return () => '';
-    },
-  ];
-
-  let revisar = null;
-  function pintar() {
-    pintarPasos();
-    revisar = vistas[s.paso]();
-    $('[data-back]', form)?.addEventListener('click', () => ir(s.paso - 1));
-    $('[data-skip]', form)?.addEventListener('click', () => { if (s.paso === 2) s.vocabulario = ''; if (s.paso === 3) s.gramatica = ''; ir(s.paso + 1); });
-  }
+  const faltantes = () => [tema.value.trim().length < 3 && 'Escribe el tema.', !grado.value && 'Elige el grado.', avisoMezcla()].filter(Boolean);
+  const error = lista => { const e = $('#err', form); e.hidden = !lista.length; e.textContent = lista.join(' '); };
+  let senalados = new Set();
+  // Mientras corrige: el rojo se quita y queda solo lo que aún falta.
+  const repasar = () => {
+    if (tema.value.trim().length >= 3) tema.classList.remove('invalid');
+    if (grado.value) grado.classList.remove('invalid');
+    if (!$('#err', form).hidden) error(faltantes().filter(x => senalados.has(x)));
+  };
+  form.addEventListener('input', repasar);
+  form.addEventListener('change', repasar);
   form.onsubmit = e => {
     e.preventDefault();
-    const msg = revisar();
-    if (msg) return error(msg);
-    if (s.paso < PASOS.length - 1) return ir(s.paso + 1);
+    if (ctl) return; // ya se está creando
+    const lista = faltantes();
+    senalados = new Set(lista);
+    tema.classList.toggle('invalid', tema.value.trim().length < 3);
+    grado.classList.toggle('invalid', !grado.value);
+    error(lista);
+    if (lista.length) {
+      if (avisoMezcla()) $('#desEj', form).open = true;
+      (tema.classList.contains('invalid') ? tema : grado.classList.contains('invalid') ? grado : $('#desEj summary', form)).focus();
+      return;
+    }
+    Object.assign(s, { tema: tema.value.trim(), grado: Number(grado.value), titulo: $('#wTitulo', form).value.trim(),
+      vocabulario: palabrasDe(voc.value).join(', '), gramatica: gram.value.trim() });
     generarUnidad();
   };
+
+  const foto = () => JSON.stringify([...[...form.querySelectorAll('input:not([type=checkbox]), textarea, select')].map(x => x.value), [...s.tipos].sort()]);
+  const limpia = foto();
+  vigilarCambios(() => foto() !== limpia);
+  tema.focus();
 
   // Los 10 ejercicios: los tipos elegidos, en su orden, repetidos hasta llegar a TOTAL.
   function plan() {
@@ -236,10 +182,10 @@ export async function unitWizard(root, { user }) {
     }
     // Verdadero/falso: se alterna cuál debe ser la respuesta, porque la IA casi siempre escribe afirmaciones verdaderas.
     lista.forEach((x, i) => { x.vf = (i + Math.floor(Math.random() * 2)) % 2 ? 'FALSE' : 'TRUE'; });
-    const ctl = new AbortController();
+    ctl = new AbortController();
     let guardada = false;
-    addEventListener('hashchange', () => ctl.abort(), { once: true }); // salir de la página detiene la generación
-    $('#pasos', root).hidden = true;
+    vigilarCambios(() => !guardada); // mientras se crea o sin guardar, salir pregunta primero
+    window.scrollTo(0, 0);
     form.innerHTML = `<h2 id="gTit">Creando la unidad…</h2>
       <p class="muted" id="gSub">No cierres esta página. Puedes cancelar en cualquier momento.</p>
       <div class="list uw-gen" id="gList"></div>
@@ -316,6 +262,7 @@ export async function unitWizard(root, { user }) {
     $('[data-cancel]', form).onclick = async () => {
       if (lista.some(x => x.res) && !(await confirmDialog('¿Cancelar? Se perderán las actividades ya creadas.', 'Sí, cancelar', true))) return;
       ctl.abort();
+      vigilarCambios(null);
       location.hash = '#/t/units';
     };
     btnSave.onclick = async () => {
@@ -331,6 +278,7 @@ export async function unitWizard(root, { user }) {
       }
       const desc = [s.gramatica, s.vocabulario && `Vocabulario: ${s.vocabulario}`].filter(Boolean).join(' · ').slice(0, 140);
       const u = await units.save({ title: (s.titulo || s.tema).slice(0, 80), description: desc, grade: s.grado, activityIds: ids, ownerId: user.id });
+      vigilarCambios(null);
       toast('Unidad creada. Revisa cada actividad antes de asignarla.');
       location.hash = `#/t/units/edit/${u.id}`;
     };
@@ -338,7 +286,7 @@ export async function unitWizard(root, { user }) {
     correr();
   }
 
-  pintar();
+  return () => ctl?.abort();
 }
 
 // Los TOTAL ejercicios: cada tipo elegido aparece casi las mismas veces, en orden al azar y sin dos iguales seguidos.

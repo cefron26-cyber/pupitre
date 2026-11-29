@@ -19,6 +19,8 @@ import { DEFAULT_PREFS, backgroundVars, fijarDesbloqueo } from './rewards.js';
 import { mundoHTML } from './mundo.js';
 import { fijarRopaEmotes, cebolloMini } from './cebollo.js';
 import { configurarClave, claveIA } from './ia.js';
+import { panelCrearHTML, conectarMenuCrear } from './menu-crear.js';
+import { vigilarCambios, hayCambios, puedeSalir } from './salir.js';
 
 const app = document.getElementById('app');
 
@@ -113,6 +115,7 @@ let cleanup = null;
 
 async function router() {
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
+  vigilarCambios(null);
   const [path, qs] = (location.hash.slice(1) || '/').split('?');
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   const s = await session.get();
@@ -145,9 +148,12 @@ async function router() {
   if (inmersivo) app.innerHTML = '<main class="main juego-main" id="main"></main>';
   else app.innerHTML = headerHTML({
     school, user: currentUser, active: m.section, xp, student: info,
+    crear: currentUser.role === 'teacher' ? panelCrearHTML() : '',
     nav: currentUser.role === 'teacher' ? TEACHER_NAV : STUDENT_NAV.filter(n => !n.soloJuego || info?.modo === 'juego'),
   }) + '<main class="main" id="main"></main>' + (info?.modo === 'juego' ? mundoHTML() : '');
   document.body.classList.toggle('has-bottom-nav', currentUser.role === 'teacher');
+  const cm = $('.create-menu');
+  if (cm) conectarMenuCrear(cm, async () => { if (await puedeSalir()) router(); });
   const mt = $('#mode-toggle');
   const lo = $('#logout'), sk = $('#skip');
   if (mt) mt.onclick = async () => {
@@ -155,7 +161,7 @@ async function router() {
     await users.setPrefs(currentUser.id, { modo: info.modo === 'juego' ? 'serio' : 'juego' });
     router();
   };
-  if (lo) lo.onclick = async () => { await session.logout(); currentUser = null; navigate('#/login'); };
+  if (lo) lo.onclick = async () => { if (!(await puedeSalir())) return; await session.logout(); currentUser = null; navigate('#/login'); };
   if (sk) sk.onclick = () => { const h = $('#main h1') || $('#main'); h.tabIndex = -1; h.focus(); };
   const rp = $('#reset-progress');
   if (rp) rp.onclick = async () => {
@@ -179,12 +185,13 @@ async function router() {
     const n = await teacher.periodoDialog('', periodo, { titulo: 'Periodo actual',
       nota: 'Lo que crees queda en este periodo. Los estudiantes ven primero sus misiones de este periodo y ganan la ropa de la racha del periodo (la racha para esos premios cuenta desde hoy).' });
     if (n === undefined || n === periodo) return;
-    await periodos.setActual(n); toast(`Periodo actual: ${n}`); router();
+    // Con un editor a medio llenar no se vuelve a pintar: se perdería lo escrito.
+    await periodos.setActual(n); toast(`Periodo actual: ${n}`); if (!hayCambios()) router();
   };
   const rd = $('#reset-demo');
   if (rd) rd.onclick = async () => {
     if (await confirmDialog('Prototipo: los datos viven en este navegador. Se borrarán todas las actividades, asignaciones y resultados.', 'Reiniciar', true)) {
-      await resetDemo(); location.hash = '#/login'; location.reload();
+      vigilarCambios(null); await resetDemo(); location.hash = '#/login'; location.reload();
     }
   };
   // Modo serio (2026-11-27, pedido del docente): sin Cebollo, cofres ni ropa; el cuarto y la colección no se abren.
@@ -195,7 +202,8 @@ async function router() {
     cleanup = await m.view($('#main'), { user: currentUser, school, params: m.params, query }) || null;
     // Lectores de pantalla: el foco va al título de la nueva vista (en actividades lo maneja la plantilla).
     const h = !/^\/(s\/play|t\/present)/.test(path) && $('#main h1');
-    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    // Si la pantalla ya dejó el cursor en un campo (p. ej. el tema de la unidad con IA), no se le quita.
+    if (h && !$('#main').contains(document.activeElement)) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
     // Modo juego: la letra pixel solo en títulos cortos; los largos usan la letra normal para leerse bien.
     document.querySelectorAll('#main .page-head h1, #main .hero-hi').forEach(t => t.classList.toggle('long', t.textContent.trim().length > 20));
   } catch (e) {
@@ -240,7 +248,22 @@ document.addEventListener('toggle', e => {
   else if (r.right > W - 8) { m.style.right = '0'; m.style.left = 'auto'; }
 }, true);
 addEventListener('storage-error', () => toast('No se pudo guardar en este navegador (¿espacio lleno?). Tu avance sigue en pantalla.', 'err'));
-addEventListener('hashchange', router);
+// Cada pantalla del historial lleva su número: así, si hay cambios sin guardar, se vuelve al editor (sin repintarlo),
+// se pregunta y solo entonces se va a donde el docente quería (con un enlace o con Atrás / Adelante del navegador).
+let paso = history.state?.i ?? 0, pendiente = 0;
+history.replaceState({ ...history.state, i: paso }, '');
+async function alCambiarRuta() {
+  let i = history.state?.i;
+  if (i == null) { i = paso + 1; history.replaceState({ ...history.state, i }, ''); }
+  if (pendiente) { // ya estamos de vuelta en el editor
+    const salto = pendiente; pendiente = 0;
+    if (await puedeSalir()) history.go(salto);
+    return;
+  }
+  if (hayCambios() && i !== paso) { pendiente = i - paso; history.go(-pendiente); return; }
+  paso = i; router();
+}
+addEventListener('hashchange', alCambiarRuta);
 router();
 
 // Idioma de la interfaz del estudiante (ES / EN).

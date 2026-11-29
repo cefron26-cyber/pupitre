@@ -225,7 +225,7 @@ export async function present(root, { params, query }) {
   };
   const go = i => {
     idx = Math.min(slides.length - 1, Math.max(0, i));
-    if (unit) history.replaceState(null, '', `#/t/present/${slides[idx].ai + 1}?unit=${unit.id}`);
+    if (unit) history.replaceState(history.state, '', `#/t/present/${slides[idx].ai + 1}?unit=${unit.id}`);
     draw();
   };
   // Flechas del teclado (o del control del proyector) para ir y volver, salvo mientras se escribe.

@@ -9,6 +9,7 @@ import { templateArt } from '../iconos.js';
 import { MCER } from './cursos-admin.js';
 import { AYUDA, LIMITE_TEXTO, montarExplicacion, youtube, videoHTML, tieneExplicacion } from '../explicacion.js';
 import { generar, asegurarClave } from '../ia.js';
+import { vigilarCambios } from '../salir.js';
 
 export async function unitsList(root, { user, query = {} }) {
   const { periodo: pa } = await periodos.actual();
@@ -99,9 +100,8 @@ export async function unitEditor(root, { user, params }) {
     <div class="unit-ed-bar">
       <a href="#/t/units" class="back-link">← Unidades</a>
       <span class="grow"></span>
-      ${params.id ? '' : '<a class="btn link" href="#/t/units/ayuda">Crear con el asistente de IA</a>'}
-      <span class="small muted" id="estado"></span>
-      <button class="btn" type="submit">Guardar unidad</button>
+      <span class="small muted" id="estado">${params.id ? 'Guardado' : ''}</span>
+      <button class="btn" type="submit">${params.id ? 'Guardar cambios' : 'Guardar unidad'}</button>
     </div>
     <div class="unit-ed">
       <section class="card unit-ed-main">
@@ -119,7 +119,7 @@ export async function unitEditor(root, { user, params }) {
           <summary>Explicación y video <span class="muted small">(opcional)</span></summary>
           <div class="ex-editor-in">
             <p class="small muted" style="margin:0">Si la agregas, el estudiante la ve antes de las actividades: primero la explicación y, al tocar Siguiente, el video. Si la dejas vacía, la unidad empieza directo.</p>
-            <div class="ex-ia"><button class="btn ghost sm" type="button" id="exGen">✨ Generar explicación con IA</button><span class="small muted" id="exEstado" role="status"></span></div>
+            <div class="ex-ia"><button class="btn ghost sm" type="button" id="exGen">Generar explicación con IA</button><span class="small muted" id="exEstado" role="status"></span></div>
             <div class="field" style="margin:0"><label for="exTexto">Explicación</label>
               <textarea id="exTexto" maxlength="${LIMITE_TEXTO}" spellcheck="false" placeholder="# How many or how much?&#10;We use **how many** with things we can count.&#10;= How many + plural noun + are there?&#10;ej: How many apples are there? (¿Cuántas manzanas hay?)&#10;! Con cosas que no se cuentan usamos how much.">${esc(unit.explicacion?.texto || '')}</textarea></div>
             <details><summary class="small" style="cursor:pointer">¿Cómo se escribe? (se pone bonito solo)</summary>
@@ -145,7 +145,7 @@ export async function unitEditor(root, { user, params }) {
 
   const title = $('#title', root), desc = $('#desc', root), errs = $('#errs', root), ugrade = $('#ugrade', root);
   $('#ucefr', root).onchange = e => { unit.cefr = e.target.value; marcar(); };
-  ugrade.onchange = () => { unit.grade = Number(ugrade.value) || null; ugrade.classList.remove('invalid'); drawChosen(); drawPool(); };
+  ugrade.onchange = () => { unit.grade = Number(ugrade.value) || null; ugrade.classList.remove('invalid'); marcar(); drawChosen(); drawPool(); };
   const marcar = () => { $('#estado', root).textContent = 'Cambios sin guardar'; };
   [title, desc].forEach(x => x.addEventListener('input', marcar));
 
@@ -247,20 +247,40 @@ export async function unitEditor(root, { user, params }) {
   $('#poolt', root).onchange = e => { filter = e.target.value || null; drawPool(); };
   $('#poolq', root).oninput = e => { term = e.target.value.trim().toLowerCase(); drawPool(); };
 
-  const validate = () => {
+  const faltantes = () => {
     const mismatch = unit.activityIds.filter(id => byId[id].grade && byId[id].grade !== unit.grade).length;
     const list = [...(title.value.trim() ? [] : ['Escribe el nombre de la unidad.']), ...(unit.grade ? [] : ['Elige el grado.']),
       ...(unit.activityIds.length ? [] : ['Agrega al menos una actividad.']),
       ...(exVideo.value.trim() && !youtube(exVideo.value) ? ['El link del video no es de YouTube: corrígelo o bórralo.'] : []), ...(mismatch ? [`Hay ${mismatch} actividad(es) de otro grado: quítalas o cambia su grado.`] : [])];
+    return list;
+  };
+  const pintarErrores = list => { errs.hidden = !list.length; errs.innerHTML = list.map(e => `<li>${esc(e)}</li>`).join(''); };
+  let senalados = new Set();
+  // paraCrear: al crear la primera actividad la unidad todavía puede estar vacía.
+  const SIN_ACTIVIDADES = 'Agrega al menos una actividad.';
+  const validate = ({ paraCrear = false } = {}) => {
+    const list = faltantes().filter(x => !(paraCrear && x === SIN_ACTIVIDADES));
+    senalados = new Set(list);
     ugrade.classList.toggle('invalid', !unit.grade);
-    errs.hidden = !list.length; errs.innerHTML = list.map(e => `<li>${esc(e)}</li>`).join('');
+    pintarErrores(list);
     title.classList.toggle('invalid', !title.value.trim());
     return !list.length;
   };
+  // Mientras corrige: el rojo se quita y queda solo lo que aún falta.
+  const repasar = e => {
+    if (e.target.closest('[type=submit]')) return;
+    if (title.value.trim()) title.classList.remove('invalid');
+    if (unit.grade) ugrade.classList.remove('invalid');
+    if (!errs.hidden) pintarErrores(faltantes().filter(x => senalados.has(x)));
+  };
+  ['input', 'change', 'click'].forEach(ev => $('#form', root).addEventListener(ev, repasar));
+  const foto = () => JSON.stringify([title.value, desc.value, unit.grade || null, unit.cefr || '', unit.activityIds, unit.fases, exTexto.value, exVideo.value.trim()]);
+  let limpia = '';
   const save = async () => {
     if (unit.grade) try { localStorage.setItem('plat.lastGrade', unit.grade); } catch {}
     const saved = await units.save({ ...unit, title: title.value.trim(), description: desc.value.trim() });
     unit = { ...unit, id: saved.id };
+    limpia = foto();
     $('#estado', root).textContent = 'Guardado';
     return saved;
   };
@@ -276,11 +296,22 @@ export async function unitEditor(root, { user, params }) {
     location.hash = '#/t/units';
   };
   $('#newAct', root).onclick = async () => {
-    if (!title.value.trim()) { title.classList.add('invalid'); title.focus(); toast('Primero escribe el nombre de la unidad.'); return; }
+    if (!validate({ paraCrear: true })) {
+      errs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('Corrige lo marcado antes de crear la actividad.');
+      return;
+    }
+    // La actividad nueva entra a la unidad: si ya está asignada, cambia el progreso y la nota.
+    if (asgN && !(await confirmDialog(`Esta unidad está asignada ${asgN === 1 ? 'a 1 curso' : `${asgN} veces`}. La actividad nueva cambia el progreso y la nota de la unidad de los estudiantes.`, 'Continuar'))) return;
     const saved = await save();
+    toast('Unidad guardada. Ahora crea la actividad.');
+    // La unidad nueva ya existe: la dirección pasa a ser la suya, para que Atrás no abra una vacía (y salgan dos).
+    if (!params.id) history.replaceState(history.state, '', `#/t/units/edit/${saved.id}`);
     location.hash = `#/t/create?unit=${saved.id}`;
   };
 
   drawChosen(); drawPool();
+  limpia = foto();
+  vigilarCambios(() => foto() !== limpia);
   return () => cortarVoz?.();
 }

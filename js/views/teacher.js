@@ -14,6 +14,7 @@ import { botonImprimir } from './imprimir.js';
 import { leerFiltros, filtrar, consulta, periodoDe, armarBiblioteca, conectarBuscador, reutilizarDialog } from './biblioteca.js';
 import { nuevoCurso, editarCurso, eliminarCurso, agregarEstudiantes, mostrarAccesos, renombrarEstudiante, nuevaContrasena, moverEstudiante, eliminarEstudiante } from './cursos-admin.js';
 import { GRADE_NAMES } from '../storage.js';
+import { vigilarCambios } from '../salir.js';
 
 // Después de redibujar una lista, devolver el foco a la insignia de grado que se usó (teclado).
 export const refocusGrade = (root, id) => root.querySelector(`.grade-badge[data-id="${CSS.escape(id)}"]`)?.focus();
@@ -374,9 +375,7 @@ export async function editor(root, { user, params, query }) {
     },
   });
   const check = () => {
-    const list = [...(title.value.trim() ? [] : ['Escribe un título.']), ...(gradeSel.value ? [] : ['Elige el grado.']), ...ed.validate()];
-    errs.hidden = !list.length;
-    errs.innerHTML = list.map(e => `<li>${esc(e)}</li>`).join('');
+    const list = senalar(() => [...(title.value.trim() ? [] : ['Escribe un título.']), ...(gradeSel.value ? [] : ['Elige el grado.']), ...ed.validate()]);
     title.classList.toggle('invalid', !title.value.trim());
     gradeSel.classList.toggle('invalid', !gradeSel.value);
     return !list.length;
@@ -390,11 +389,26 @@ export async function editor(root, { user, params, query }) {
       onFinish: r => toast(`Vista previa terminada: ${r.score}/${r.maxScore} · nota ${grade(r.score, r.maxScore)}`),
     });
   };
-  $('#prev', root).onclick = () => {
-    const list = ed.validate();
+  // Mientras corrige: de lo que se le señaló queda solo lo que aún falta (no aparecen avisos nuevos antes de intentar).
+  let senalados = null; // { lista: () => string[], vistos: Set }
+  const senalar = lista => {
+    const list = lista();
+    senalados = { lista, vistos: new Set(list) };
     errs.hidden = !list.length;
     errs.innerHTML = list.map(e => `<li>${esc(e)}</li>`).join('');
-    if (list.length) return;
+    return list;
+  };
+  const repasar = () => {
+    if (title.value.trim()) title.classList.remove('invalid');
+    if (gradeSel.value) gradeSel.classList.remove('invalid');
+    if (errs.hidden || !senalados) return;
+    const list = senalados.lista().filter(e => senalados.vistos.has(e));
+    errs.hidden = !list.length;
+    errs.innerHTML = list.map(e => `<li>${esc(e)}</li>`).join('');
+  };
+  ['input', 'change', 'click'].forEach(ev => $('#form', root).addEventListener(ev, e => { if (!e.target.closest('.ed-save')) repasar(); }));
+  $('#prev', root).onclick = () => {
+    if (senalar(() => ed.validate()).length) return;
     showPreview();
     $('#preview', root).scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -407,15 +421,19 @@ export async function editor(root, { user, params, query }) {
       && !(await confirmDialog(`Esta actividad ya está asignada${asignada > 1 ? ` (${asignada} veces, contando unidades)` : ''}. Si cambias el contenido, quien la tenga a medias empezará de nuevo; los resultados ya entregados se mantienen.`, 'Guardar'))) return;
     try { localStorage.setItem('plat.lastGrade', g); } catch {}
     const saved = await activities.save({ ...act, title: title.value.trim(), content: ed.getContent(), grade: g, theme, instruction: $('#instr', root).value.trim() });
+    vigilarCambios(null);
     if (unit) {
       await units.addActivity(unit.id, saved.id);
-      toast('Actividad creada y agregada a la unidad');
+      toast(params.id ? 'Cambios guardados' : 'Actividad creada y agregada a la unidad');
       location.hash = `#/t/units/edit/${unit.id}`;
       return;
     }
     toast(params.id ? 'Cambios guardados' : 'Actividad creada');
     location.hash = `#/t/preview/${saved.id}`;
   };
+  const foto = () => JSON.stringify([title.value, gradeSel.value, $('#instr', root).value, ed.getContent()]);
+  const limpia = foto();
+  vigilarCambios(() => foto() !== limpia);
   return () => player?.stop();
 }
 

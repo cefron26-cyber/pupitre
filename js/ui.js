@@ -32,12 +32,12 @@ export function toast(text, kind = '') {
   toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
 }
 
-export function confirmDialog(message, okText = 'Aceptar', danger = false) {
+export function confirmDialog(message, okText = 'Aceptar', danger = false, cancelText = 'Cancelar') {
   return new Promise(resolve => {
     const d = el(`<dialog>
       <p style="margin:0 0 20px;font-size:16px">${esc(message)}</p>
       <div class="row end">
-        <button class="btn ghost" value="no">Cancelar</button>
+        <button class="btn ghost" value="no">${esc(cancelText)}</button>
         <button class="btn ${danger ? 'danger' : ''}" value="yes">${esc(okText)}</button>
       </div></dialog>`);
     document.body.append(d);
@@ -115,6 +115,7 @@ const RANGO_IDS = ['bronce', 'plata', 'oro', 'platino', 'diamante', 'leyenda'];
 export const insignia = (id, size = 20) => `<img class="insignia" src="img/rangos/${RANGO_IDS.includes(id) ? id : 'bronce'}.png" width="${size}" height="${size}" alt="" draggable="false">`;
 
 export const icons = {
+  pencil: svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
   quiz: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
   fill: svg('<path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9"/><rect x="11" y="5" width="4" height="4" rx="1"/><rect x="7" y="10" width="4" height="4" rx="1"/>'),
@@ -178,7 +179,7 @@ export const brandHTML = (school = {}, size = 40) => `<a class="brand-row" href=
   ${school.logo ? `<img class="school-logo" src="${esc(school.logo)}" alt="">` : ''}${brandMark(size)}
   <span><span class="brand-name">${BRAND}</span>${realSchool(school.name) ? `<span class="brand-school">${esc(realSchool(school.name))}</span>` : ''}</span></a>`;
 
-export function headerHTML({ school = {}, user, nav = [], active = '', xp = null, student = null }) {
+export function headerHTML({ school = {}, user, nav = [], active = '', xp = null, student = null, crear = '' }) {
   const modeBtn = student ? `<button class="mode-toggle" id="mode-toggle" aria-pressed="${student.modo === 'juego'}"
       ${student.forced ? 'aria-disabled="true" title="Tu docente pidió modo serio para esta evaluación"' : 'title="Cambiar entre modo juego y modo serio"'}>
       ${student.modo === 'juego' ? icons.game : icons.book}<span>${student.forced ? 'Modo serio · evaluación' : student.modo === 'juego' ? 'Modo juego' : 'Modo serio'}</span></button>` : '';
@@ -191,7 +192,7 @@ export function headerHTML({ school = {}, user, nav = [], active = '', xp = null
         ${xp !== null && !student ? `<span class="xp-chip" id="xp-chip" title="Tu experiencia acumulada">${icons.star}<span id="xp-val">${xp}</span> XP</span>` : ''}
         ${user.role === 'teacher' ? `
         <details class="more create-menu"><summary class="btn sm">${icons.plus}<span>Crear</span></summary>
-          <div class="more-menu"><a href="#/t/create">Actividad</a><a href="#/t/units/new">Unidad</a></div></details>
+          ${crear}</details>
         <details class="more user-menu"><summary class="user-sum" aria-label="Menú de ${esc(user.name)}">${icons.user}<span class="user-name"><b>${esc(user.name)}</b>Docente</span><span aria-hidden="true">▾</span></summary>
           <div class="more-menu">
             ${FEATURES.codeLogin ? '<a href="#/t/courses">Mis cursos y accesos</a>' : ''}
