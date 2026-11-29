@@ -27,6 +27,23 @@
   --warn-soft:#fff4dc;
   --xp:#f2a516;
 
+  /* Un tono pastel por tipo de actividad (Biblioteca): fondo y tono medio. */
+  --tp-quiz:#dcebff; --tm-quiz:#9cc3f5;
+  --tp-matching:#ffe0ec; --tm-matching:#f5a9c6;
+  --tp-fill:#dcf5e3; --tm-fill:#9bd9ad;
+  --tp-reorder:#ffe8d1; --tm-reorder:#f7be86;
+  --tp-classify:#ebe2ff; --tm-classify:#c0aaf2;
+  --tp-memory:#fff4c2; --tm-memory:#ecd66a;
+  --tp-reading:#d5f3f1; --tm-reading:#8fd6d1;
+  --tp-listening:#ffdedb; --tm-listening:#f5a8a1;
+  --tp-dictation:#e9f5cb; --tm-dictation:#c0da7a;
+  --tp-wordsearch:#f8e0fb; --tm-wordsearch:#dfa6e8;
+  --tp-hangman:#e4e8ee; --tm-hangman:#b4bfcd;
+  --tp-crossword:#f1e6d6; --tm-crossword:#d5bc96;
+  --tp-anagram:#dfe3ff; --tm-anagram:#a9b2f4;
+  --tp-diagram:#d3effc; --tm-diagram:#8fcdea;
+  --tp-random:#ffeadf; --tm-random:#f0b49c;
+
   --radius-input:6px;
   --radius-card:8px;
   --radius-sm:6px;

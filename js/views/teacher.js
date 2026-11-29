@@ -10,6 +10,8 @@ import { progressOf, activityIdsOf, gradeLabel } from '../logic.js';
 import { themePicker, DEFAULT_THEME, themeById, temaPara } from '../temas.js';
 import { templateArt, ALL_ART } from '../iconos.js';
 import { iaBar } from './ia-panel.js';
+import { botonImprimir } from './imprimir.js';
+import { leerFiltros, filtrar, consulta, periodoDe, armarBiblioteca, conectarBuscador, reutilizarDialog } from './biblioteca.js';
 import { nuevoCurso, editarCurso, eliminarCurso, agregarEstudiantes, mostrarAccesos, renombrarEstudiante, nuevaContrasena, moverEstudiante, eliminarEstudiante } from './cursos-admin.js';
 import { GRADE_NAMES } from '../storage.js';
 
@@ -87,15 +89,6 @@ export function periodoDialog(title, value, { titulo = 'Cambiar periodo', nota =
     (d.querySelector('.periodo-badge.current') || d.querySelector('.periodo-badge'))?.focus();
   });
 }
-// Filtro por periodo de la Biblioteca y de Unidades: ?per=N (por defecto el actual) o ?per=all.
-export function periodoFiltro(query, actual) {
-  const pf = query.per === 'all' ? null : PERIODOS.includes(Number(query.per)) ? Number(query.per) : actual;
-  const param = n => n === actual ? {} : { per: n ?? 'all' };
-  return { pf, param, de: x => x.periodo || actual };
-}
-export const periodoSegHTML = (pf, actual, href, contar) => `<nav class="grade-seg periodo-seg" aria-label="Periodo">${[...PERIODOS, null].map(n =>
-  `<a class="${n === pf ? 'active' : ''}" href="${href(n)}" ${n === pf ? 'aria-current="true"' : ''} ${n === actual ? 'title="Periodo actual"' : ''}>${n ? `P${n}` : 'Todos'}${n === actual ? '<span class="per-actual" aria-label="(actual)">●</span>' : ''} <span class="n">${contar(n)}</span></a>`).join('')}</nav>`;
-
 // Qué es una asignación (actividad suelta o unidad), para mostrarla igual en todas partes.
 export async function describe(a) {
   if (a.unitId) {
@@ -481,6 +474,7 @@ export async function preview(root, { params }) {
           <a class="btn ghost sm" href="#/t/present/${act.id}">Presentar en clase</a>
           <a class="btn ghost sm" href="#/t/edit/${act.id}">Editar contenido</a>
           <button class="btn ghost sm" type="button" id="dup">Duplicar</button>
+          ${botonImprimir(act)}
         </div>
         <section class="card act-asg"><h2>Asignaciones</h2>
           ${asg.length ? `<ul class="asg-list">${asg.map(a => `<li><div class="grow"><b>${esc(crs.find(c => c.id === a.courseId)?.name || '')}</b>
@@ -602,10 +596,14 @@ export function actThumb(a) {
       break;
     }
     case 'matching': body = `<span class="mt-match">${(c.pairs || []).slice(0, 3).map(p => `<i>${e(cut(p.left, 12))}</i><em></em><i>${e(cut(p.right, 12))}</i>`).join('')}</span>`; break;
-    case 'memory': body = `<span class="mt-mem">${Array.from({ length: 8 }, (_, k) => `<i>${k === 1 || k === 6 ? e(cut(c.pairs?.[k === 1 ? 0 : 1]?.word, 8)) : ''}</i>`).join('')}</span>`; break;
+    case 'memory': {
+      const [uno, dos] = (c.pairs || []).map(p => String(p.word || '')).sort((x, y) => (x.length > 7) - (y.length > 7));
+      body = `<span class="mt-mem">${Array.from({ length: 8 }, (_, k) => `<i>${k === 1 ? e(cut(uno, 8)) : k === 6 ? e(cut(dos, 8)) : ''}</i>`).join('')}</span>`;
+      break;
+    }
     case 'fill': body = `<b class="mt-q">${e(cut(c.items?.[0]?.text || '', 70)).replace(/\{\{.+?\}\}/g, '<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</b>`; break;
     case 'reorder': body = `<span class="mt-chips">${String(c.items?.[0]?.sentence || '').split(/\s+/).filter(Boolean).slice(0, 6).sort((x, y) => x.length - y.length).map(w => `<i>${e(w)}</i>`).join('')}</span>`; break;
-    case 'classify': body = `<span class="mt-bins">${(c.groups || []).slice(0, 3).map(g => `<span><b>${e(cut(g.name, 12))}</b>${g.items.slice(0, 2).map(x => `<i>${e(cut(x, 10))}</i>`).join('')}</span>`).join('')}</span>`; break;
+    case 'classify': body = `<span class="mt-bins">${(c.groups || []).slice(0, 2).map(g => `<span><b>${e(cut(g.name, 14))}</b>${[...g.items].sort((x, y) => x.length - y.length).slice(0, 2).map(x => `<i>${e(cut(x, 14))}</i>`).join('')}</span>`).join('')}</span>`; break;
     case 'dictation': body = `<span class="mt-doc">🔊 Dictado</span><span class="mt-lines"><i></i><i></i><i></i></span>`; break;
     case 'wordsearch': {
       const words = (c.items || []).map(i => String(i.word || '').toUpperCase());
@@ -641,58 +639,37 @@ export function actThumb(a) {
 }
 export async function activitiesList(root, { user, query }) {
   const { periodo: pa } = await periodos.actual();
-  const per = periodoFiltro(query, pa);
   const todo = await activities.list(user.id);
-  const everything = per.pf ? todo.filter(a => per.de(a) === per.pf) : todo;
   const grades = await courses.grades();
-  const anyNone = everything.some(a => !a.grade);
-  const gf = query.grade === 'none' ? (anyNone ? 'none' : null) : query.grade ? Number(query.grade) : null;
-  const all = gf === 'none' ? everything.filter(a => !a.grade) : gf ? everything.filter(a => a.grade === gf) : everything;
-  const noGrade = everything.filter(a => !a.grade).length;
-  const orden = query.sort === 'name' ? 'name' : 'recent';
-  const link = (t, g, s = orden, p = per.pf) => { const q = new URLSearchParams({ ...(t ? { type: t } : {}), ...(g ? { grade: g } : {}), ...(s !== 'recent' ? { sort: s } : {}), ...per.param(p) }).toString(); return '#/t/activities' + (q ? '?' + q : ''); };
-  const fromNew = query.new && all.find(a => a.id === query.new)?.type;
-  const type = templates[query.type] ? query.type : fromNew || null;
-  let acts = type ? all.filter(a => a.type === type) : all;
-  if (orden === 'name') acts = [...acts].sort((x, y) => x.title.localeCompare(y.title));
-  const usados = templateList.filter(t => all.some(a => a.type === t.type));
-  const unidades = (await units.list(user.id)).filter(u => (!gf || u.grade === gf) && (!per.pf || per.de(u) === per.pf)).slice(0, 4);
-  root.innerHTML = `<div class="page-head"><div><h1>Biblioteca</h1></div>
-    <a class="btn" href="${type ? `#/t/new/${type}` : '#/t/create'}">${icons.plus} Crear actividad</a></div>
-    ${unidades.length ? `<div class="unit-folders">${unidades.map(u => `<a class="unit-folder" href="#/t/units/edit/${u.id}">
-      <span class="uf-ico">${icons.unit}</span><span class="grow"><b>${esc(u.title)}</b><span class="small">${u.activityIds.length} actividades${u.grade ? ` · ${gradeLabel(u.grade)}` : ''}</span></span></a>`).join('')}
-      <a class="btn link unit-all" href="#/t/units">Ver todas las unidades</a></div>` : ''}
-    <div class="lib-bar">
-      ${periodoSegHTML(per.pf, pa, n => link(type, gf, orden, n), n => n ? todo.filter(a => per.de(a) === n).length : todo.length)}
-      <nav class="grade-seg" aria-label="Grado">${[{ g: null, l: 'Todos', n: everything.length }, ...grades.map(g => ({ g, l: gradeLabel(g), n: everything.filter(a => a.grade === g).length }))].map(o =>
-        `<a class="${o.g ? `g${o.g % 6}` : ''} ${o.g === gf ? 'active' : ''}" href="${link(type, o.g)}" ${o.g === gf ? 'aria-current="true"' : ''}>${o.l} <span class="n">${o.n}</span></a>`).join('')}</nav>
-      ${noGrade ? `<a class="grade-warn ${gf === 'none' ? 'active' : ''}" href="${link(type, gf === 'none' ? null : 'none')}" title="Sin grado no se pueden asignar. Toca su insignia para elegirlo.">⚠ ${noGrade} sin grado</a>` : ''}
-      <select id="tipo" aria-label="Tipo de actividad"><option value="">Todos los tipos</option>${usados.map(t => `<option value="${t.type}" ${t.type === type ? 'selected' : ''}>${t.plural} (${all.filter(a => a.type === t.type).length})</option>`).join('')}</select>
-      <select id="orden" aria-label="Ordenar"><option value="recent">Recientes</option><option value="name" ${orden === 'name' ? 'selected' : ''}>Nombre</option></select>
-      <label class="grade-search">${icons.search}<input id="actq" type="search" placeholder="Buscar…" aria-label="Buscar en mis actividades"></label>
-    </div>
-    <div class="act-grid" id="list"></div>`;
-  $('#tipo', root).onchange = e => { location.hash = link(e.target.value || null, gf); };
-  $('#orden', root).onchange = e => { location.hash = link(type, gf, e.target.value); };
+  const f = leerFiltros(query, pa, todo, true);
+  const ordenar = list => f.sort === 'name' ? [...list].sort((x, y) => x.title.localeCompare(y.title)) : list;
+  const q = consulta(f);
+  const redraw = () => activitiesList(root, { user, query: q });
+  await armarBiblioteca(root, { user, seccion: 'activities', items: todo, f, grades, buscar: 'Buscar en todas las actividades…',
+    extra: `<select id="orden" aria-label="Ordenar"><option value="recent">Recientes</option><option value="name" ${f.sort === 'name' ? 'selected' : ''}>Nombre</option></select>` });
+  $('#orden', root).onchange = e => { location.hash = '#/t/activities?' + new URLSearchParams(consulta({ ...f, sort: e.target.value })); };
   const box = $('#list', root);
-  if (!acts.length) {
-    box.outerHTML = `<div class="card empty">${per.pf && todo.length ? `No hay actividades en el periodo ${per.pf}. <a href="${link(type, null, orden, null)}">Ver todos los periodos</a>.` : type ? `Aún no tienes ${templates[type].plural.toLowerCase()}. <a href="#/t/new/${type}">Crear una</a>.` : 'No tienes actividades. <a href="#/t/create">Crea la primera</a>.'}</div>`;
-    return;
-  }
-  const q = { ...(type ? { type } : {}), ...(gf ? { grade: gf } : {}), ...(orden !== 'recent' ? { sort: orden } : {}), ...per.param(per.pf) };
-  for (const a of acts) {
+
+  const asignadas = new Map();
+  for (const a of todo) asignadas.set(a.id, await assignments.listForActivity(a.id));
+  const tarjetas = new Map(); // se arman cuando se muestran por primera vez
+
+  const tarjeta = a => {
+    if (tarjetas.has(a.id)) return tarjetas.get(a.id);
     const tpl = templates[a.type];
-    const asg = await assignments.listForActivity(a.id);
+    const asg = asignadas.get(a.id);
     const card = el(`<article class="act-card ${query.new === a.id ? 'nuevo' : ''}">
-      <a href="#/t/preview/${a.id}" class="act-open" aria-label="Abrir ${esc(a.title)}">${actThumb(a)}</a>
+      <a href="#/t/preview/${a.id}" class="act-open" aria-label="Abrir ${esc(a.title)} (${tpl.label})">${actThumb(a)}</a>
       <div class="act-body">
-        <h3><a href="#/t/preview/${a.id}">${esc(a.title)}</a></h3>
-        <div class="act-meta">${gf && a.grade ? '' : gradeBadge(a.grade, a.title, a.id)}${periodoBadge(per.de(a), a.title, a.id)}<span>${tpl.label} · ${asg.length ? `asignada ${asg.length}×` : 'sin asignar'}</span>${a.challengeLevel ? `<span class="badge reto-badge">Reto ${a.challengeLevel}</span>` : ''}</div>
+        <h3><a href="#/t/preview/${a.id}" title="${esc(a.title)}">${esc(a.title)}</a></h3>
+        <div class="act-meta">${gradeBadge(a.grade, a.title, a.id)}${periodoBadge(periodoDe(a, f), a.title, a.id)}${a.challengeLevel ? `<span class="badge reto-badge">Reto ${a.challengeLevel}</span>` : ''}</div>
       </div>
       <div class="act-actions">
         <a class="btn ghost sm" href="#/t/assign?activity=${a.id}">Asignar</a>
+        <button class="btn ghost sm" type="button" data-reusar>Reutilizar</button>
         <details class="more"><summary class="icon-btn" aria-label="Más acciones para ${esc(a.title)}">⋮</summary>
           <div class="more-menu">
+            <p class="more-info">${asg.length ? `Asignada ${asg.length} ${asg.length === 1 ? 'vez' : 'veces'}` : 'Sin asignar'}</p>
             <a href="#/t/edit/${a.id}">Editar contenido</a>
             <a href="#/t/present/${a.id}">Presentar en clase</a>
             <button type="button" data-grade>Cambiar grado…</button>
@@ -702,40 +679,48 @@ export async function activitiesList(root, { user, query }) {
             <button type="button" data-del class="danger-txt">Eliminar</button>
           </div></details>
       </div></article>`);
-    card.dataset.title = a.title.toLowerCase();
+    const cerrar = () => card.querySelector('details.more')?.removeAttribute('open');
     const changeGrade = async () => {
-      card.querySelector('details.more')?.removeAttribute('open');
+      cerrar();
       const g = await gradeDialog(a.title, a.grade, grades);
       if (g === undefined || g === a.grade) return;
       await activities.setGrade(a.id, g);
       toast(`Ahora es de ${gradeLabel(g)}`);
-      await activitiesList(root, { user, query: q });
+      await redraw();
       refocusGrade(root, a.id);
     };
-    const gbd = card.querySelector('.grade-badge'); if (gbd) gbd.onclick = changeGrade;
+    card.querySelector('.grade-badge').onclick = changeGrade;
     card.querySelector('[data-grade]').onclick = changeGrade;
     const changePer = async () => {
-      card.querySelector('details.more')?.removeAttribute('open');
-      const n = await periodoDialog(a.title, per.de(a));
-      if (n === undefined || n === per.de(a)) return;
+      cerrar();
+      const n = await periodoDialog(a.title, periodoDe(a, f));
+      if (n === undefined || n === periodoDe(a, f)) return;
       await activities.setPeriodo(a.id, n);
       toast(`Ahora es del periodo ${n}`);
-      await activitiesList(root, { user, query: q });
+      await redraw();
     };
     card.querySelector('.periodo-badge').onclick = changePer;
     card.querySelector('[data-per]').onclick = changePer;
+    card.querySelector('[data-reusar]').onclick = async () => {
+      const r = await reutilizarDialog(a, grades, pa);
+      if (!r) return;
+      const copy = await activities.duplicate(a.id, { grade: r.grade, periodo: r.periodo });
+      toast(`Copia creada en ${gradeLabel(r.grade)}, Periodo ${r.periodo}`);
+      location.hash = r.luego === 'edit' ? `#/t/edit/${copy.id}` : `#/t/assign?activity=${copy.id}`;
+    };
     card.querySelector('[data-reto]').onclick = async () => {
       if (!a.grade) return toast('Primero elige su grado: los retos se muestran a los estudiantes de ese grado.', 'err');
       const lv = await retoDialog(a);
       if (lv === undefined) return;
       await activities.setChallenge(a.id, lv);
       toast(lv ? `Ahora es un reto desde el nivel ${lv} para ${gradeLabel(a.grade)}` : 'Ya no es un reto');
-      await activitiesList(root, { user, query: q });
+      await redraw();
     };
     card.querySelector('[data-dup]').onclick = async () => {
       const copy = await activities.duplicate(a.id);
       toast('Copia creada: cámbiale el título o el grado');
-      location.hash = `#/t/activities?new=${copy.id}`;
+      // Mostrarla: en su periodo y grado, la más reciente primero.
+      location.hash = '#/t/activities?' + new URLSearchParams({ ...consulta({ ...f, per: periodoDe(copy, f), grado: copy.grade || null, type: copy.type, sort: 'recent' }), new: copy.id });
     };
     card.querySelector('[data-del]').onclick = async () => {
       const inUnits = await activities.assignedUnitsWith(a.id);
@@ -744,17 +729,27 @@ export async function activitiesList(root, { user, query }) {
       if (!(await confirmDialog(`¿Eliminar "${a.title}"?${extra}`, 'Eliminar', true))) return;
       await activities.remove(a.id);
       toast('Actividad eliminada');
-      activitiesList(root, { user, query: q });
+      redraw();
     };
-    box.append(card);
-  }
-  const none = el('<div class="card empty" hidden>Ninguna actividad coincide con la búsqueda.</div>');
-  box.after(none);
-  $('#actq', root).oninput = e => {
-    const t = e.target.value.trim().toLowerCase();
-    let shown = 0;
-    box.querySelectorAll('.act-card').forEach(r => { r.hidden = !!t && !r.dataset.title.includes(t); if (!r.hidden) shown++; });
-    none.hidden = shown > 0;
+    tarjetas.set(a.id, card);
+    return card;
   };
-}
 
+  const draw = conectarBuscador(root, {
+    todo: ordenar(todo), filtrados: ordenar(filtrar(todo, f)),
+    nombre: { una: 'actividad', varias: 'actividades', todas: 'todas las actividades' },
+    pintar: (list, term) => {
+      if (!list.length) {
+        box.className = 'card empty';
+        box.innerHTML = term ? 'Ninguna actividad coincide con la búsqueda.'
+          : todo.length ? 'No hay actividades con estos filtros. <a href="#/t/activities?per=all">Ver todas</a> o <a href="#/t/create">crear una</a>.'
+          : 'No tienes actividades. <a href="#/t/create">Crea la primera</a>.';
+        return;
+      }
+      // La insignia que repite un filtro puesto se oculta; al buscar se ven las dos.
+      box.className = `act-grid${f.per && !term ? ' sin-per' : ''}${f.grado && !term ? ' sin-grado' : ''}`;
+      box.replaceChildren(...list.map(tarjeta));
+    },
+  });
+  draw();
+}

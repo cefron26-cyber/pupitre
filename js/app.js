@@ -14,6 +14,7 @@ import { assign, results } from './views/assign.js';
 import { unitsList, unitEditor } from './views/units.js';
 import { unitStart, unitWizard } from './views/unit-wizard.js';
 import { present } from './views/present.js';
+import { imprimir } from './views/imprimir.js';
 import { DEFAULT_PREFS, backgroundVars, fijarDesbloqueo } from './rewards.js';
 import { mundoHTML } from './mundo.js';
 import { fijarRopaEmotes, cebolloMini } from './cebollo.js';
@@ -21,18 +22,13 @@ import { configurarClave, claveIA } from './ia.js';
 
 const app = document.getElementById('app');
 
-// Docente: 4 secciones. "Crear" está en el encabezado; Mis actividades y Unidades viven en Biblioteca.
+// Docente: 5 secciones. "Crear" está en el encabezado; Actividades y Unidades viven en el panel de la Biblioteca.
 const TEACHER_NAV = [
   { key: 'home', label: 'Mis cursos', href: '#/t/home', icon: icons.home },
   { key: 'library', label: 'Biblioteca', href: '#/t/activities', icon: icons.folder },
+  { key: 'games', label: 'Juegos', href: '#/t/juegos', icon: icons.game },
   { key: 'assign', label: 'Asignaciones', href: '#/t/assign', icon: icons.send },
   { key: 'results', label: 'Resultados', href: '#/t/results', icon: icons.chart },
-];
-// Pestañas de la Biblioteca (debajo del menú).
-const LIBRARY_TABS = [
-  { path: '/t/activities', label: 'Mis actividades' },
-  { path: '/t/units', label: 'Unidades' },
-  { path: '/t/juegos', label: 'Juegos' },
 ];
 // Gamificación (2026-11-21): Misiones (antes "Mis tareas") y Clasificación. Colección como pestaña (2026-11-27, pedido del
 // docente: ahí se cambian los fondos y la ropa); solo en modo juego. Desde 2026-11-28 Colección y Cuarto son una sola
@@ -55,6 +51,7 @@ const routes = [
   ['/t/preview/:id', 'teacher', 'library', teacher.preview],
   ['/t/activities', 'teacher', 'library', teacher.activitiesList],
   ['/t/present/:id', 'teacher', 'library', present],
+  ['/t/imprimir/:id', 'teacher', 'library', imprimir],
   ['/t/units', 'teacher', 'library', unitsList],
   ['/t/units/new', 'teacher', 'library', unitStart],
   ['/t/units/manual', 'teacher', 'library', unitEditor],
@@ -76,8 +73,8 @@ const routes = [
   ['/s/retos', 'student', 'retos', retosList],
   ['/s/juegos', 'student', 'juegos', juegosList],
   ['/s/juego/:id', 'student', 'juegos', juegoPlay],
-  ['/t/juegos', 'teacher', 'library', juegosList],
-  ['/t/juego/:id', 'teacher', 'library', juegoPlay],
+  ['/t/juegos', 'teacher', 'games', juegosList],
+  ['/t/juego/:id', 'teacher', 'games', juegoPlay],
   ['/s/reto/:id', 'student', 'retos', retoPlay],
 ];
 
@@ -149,9 +146,7 @@ async function router() {
   else app.innerHTML = headerHTML({
     school, user: currentUser, active: m.section, xp, student: info,
     nav: currentUser.role === 'teacher' ? TEACHER_NAV : STUDENT_NAV.filter(n => !n.soloJuego || info?.modo === 'juego'),
-  }) + (LIBRARY_TABS.some(t => t.path === path) ? `<nav class="subnav" aria-label="Biblioteca">${LIBRARY_TABS.map(t =>
-    `<a href="#${t.path}" class="${t.path === path ? 'active' : ''}" ${t.path === path ? 'aria-current="page"' : ''}>${t.label}</a>`).join('')}</nav>` : '')
-    + '<main class="main" id="main"></main>' + (info?.modo === 'juego' ? mundoHTML() : '');
+  }) + '<main class="main" id="main"></main>' + (info?.modo === 'juego' ? mundoHTML() : '');
   document.body.classList.toggle('has-bottom-nav', currentUser.role === 'teacher');
   const mt = $('#mode-toggle');
   const lo = $('#logout'), sk = $('#skip');

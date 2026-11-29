@@ -1,7 +1,8 @@
 // Docente: Unidades = varias actividades de distintos tipos, en orden, que se asignan juntas.
 import { activities, units, assignments, courses, periodos } from '../storage.js';
 import { gradeLabel, UNIT_MAX_TRIES, FASES, faseDe } from '../logic.js';
-import { gradeBadge, gradeDialog, refocusGrade, periodoBadge, periodoDialog, periodoFiltro, periodoSegHTML } from './teacher.js';
+import { gradeBadge, gradeDialog, refocusGrade, periodoBadge, periodoDialog } from './teacher.js';
+import { leerFiltros, filtrar, consulta, periodoDe, armarBiblioteca, conectarBuscador } from './biblioteca.js';
 import { esc, el, $, toast, confirmDialog, icons } from '../ui.js';
 import { templates, templateList } from '../templates/index.js';
 import { templateArt } from '../iconos.js';
@@ -11,32 +12,19 @@ import { generar, asegurarClave } from '../ia.js';
 
 export async function unitsList(root, { user, query = {} }) {
   const { periodo: pa } = await periodos.actual();
-  const per = periodoFiltro(query, pa);
   const todas = await units.list(user.id);
-  const list = per.pf ? todas.filter(u => per.de(u) === per.pf) : todas;
   const grades = await courses.grades();
-  const href = n => { const q = new URLSearchParams(per.param(n)).toString(); return '#/t/units' + (q ? '?' + q : ''); };
-  const redraw = () => unitsList(root, { user, query: per.param(per.pf) });
-  root.innerHTML = `<div class="page-head"><div><h1>Unidades</h1></div>
-    <a class="btn" href="#/t/units/new">${icons.plus} Crear unidad</a></div>
-    ${todas.length ? `<div class="lib-bar">${periodoSegHTML(per.pf, pa, href, n => n ? todas.filter(u => per.de(u) === n).length : todas.length)}</div>` : ''}
-    <div class="list" id="list"></div>`;
+  const f = leerFiltros(query, pa, todas, false);
+  const redraw = () => unitsList(root, { user, query: consulta(f) });
+  await armarBiblioteca(root, { user, seccion: 'units', items: todas, f, grades, buscar: 'Buscar en todas las unidades…' });
   const box = $('#list', root);
-  if (!list.length && todas.length) {
-    box.innerHTML = `<div class="card empty">No hay unidades en el periodo ${per.pf}. <a href="${href(null)}">Ver todos los periodos</a></div>`;
-    return;
-  }
-  if (!list.length) {
-    box.innerHTML = `<div class="card empty">${icons.unit}<p style="margin:8px 0 16px">Aún no tienes unidades. Una unidad junta, por ejemplo,
-      una lectura, un quiz, un emparejar y un dictado del mismo tema.</p><a class="btn" href="#/t/units/new">${icons.plus} Crear la primera unidad</a></div>`;
-    return;
-  }
-  for (const u of list) {
+  const filas = new Map();
+  for (const u of todas) {
     const acts = (await Promise.all(u.activityIds.map(id => activities.get(id)))).filter(Boolean);
     const asg = await assignments.listForUnit(u.id);
     const row = el(`<div class="item">
       <div class="type-icon unit">${icons.unit}</div>
-      <div class="info"><p class="title">${esc(u.title)} ${gradeBadge(u.grade, u.title, u.id)}${periodoBadge(per.de(u), u.title, u.id)}</p>
+      <div class="info"><p class="title">${esc(u.title)} ${gradeBadge(u.grade, u.title, u.id)}${periodoBadge(periodoDe(u, f), u.title, u.id)}</p>
         <div class="meta">${acts.length} actividad${acts.length === 1 ? '' : 'es'} · ${asg.length ? `Asignada ${asg.length} ${asg.length === 1 ? 'vez' : 'veces'}` : 'Sin asignar'}${u.description ? ' · ' + esc(u.description) : ''}</div>
         <div class="unit-types">${acts.map(a => `<span class="mini-type art" title="${esc(a.title)} (${templates[a.type].label})">${templateArt(a.type)}</span>`).join('')}</div>
       </div>
@@ -58,8 +46,8 @@ export async function unitsList(root, { user, query = {} }) {
     };
     const changePer = async () => {
       row.querySelector('details.more')?.removeAttribute('open');
-      const n = await periodoDialog(u.title, per.de(u));
-      if (n === undefined || n === per.de(u)) return;
+      const n = await periodoDialog(u.title, periodoDe(u, f));
+      if (n === undefined || n === periodoDe(u, f)) return;
       await units.setPeriodo(u.id, n);
       toast(`Ahora es del periodo ${n}`);
       await redraw();
@@ -71,8 +59,25 @@ export async function unitsList(root, { user, query = {} }) {
       if (!(await confirmDialog(`¿Eliminar la unidad "${u.title}"? Las actividades no se borran.${extra}`, 'Eliminar', true))) return;
       await units.remove(u.id); toast('Unidad eliminada'); redraw();
     };
-    box.append(row);
+    filas.set(u.id, row);
   }
+  const draw = conectarBuscador(root, {
+    todo: todas, filtrados: filtrar(todas, f),
+    nombre: { una: 'unidad', varias: 'unidades', todas: 'todas las unidades' },
+    pintar: (list, term) => {
+      if (!list.length) {
+        box.className = 'card empty';
+        box.innerHTML = term ? 'Ninguna unidad coincide con la búsqueda.'
+          : todas.length ? 'No hay unidades con estos filtros. <a href="#/t/units?per=all">Ver todas</a>.'
+          : `${icons.unit}<p style="margin:8px 0 16px">Aún no tienes unidades. Una unidad junta, por ejemplo,
+            una lectura, un quiz, un emparejar y un dictado del mismo tema.</p><a class="btn" href="#/t/units/new">${icons.plus} Crear la primera unidad</a>`;
+        return;
+      }
+      box.className = 'list';
+      box.replaceChildren(...list.map(u => filas.get(u.id)));
+    },
+  });
+  draw();
 }
 
 export async function unitEditor(root, { user, params }) {

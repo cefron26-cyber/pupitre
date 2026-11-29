@@ -452,11 +452,15 @@ export const activities = {
   async setChallenge(id, level) { return update('activities', id, { challengeLevel: level || null }); },
   // Retos del docente para los grados del estudiante.
   async challenges(grades) { return clone(all('activities').filter(a => a.challengeLevel && grades.includes(a.grade)).sort((a, b) => a.challengeLevel - b.challengeLevel)); },
-  // Copia para hacer variantes (otro grado, otra versión). Queda sin asignar.
-  async duplicate(id) {
+  // Copia para hacer variantes (otro grado, otra versión). Queda sin asignar. "Reutilizar" pasa grado y periodo de
+  // destino; el título solo lleva "(copia)" si la copia queda en el mismo grado y periodo que la original.
+  async duplicate(id, destino = {}) {
     const a = get('activities', id); if (!a) return null;
-    return insert('activities', { schoolId: a.schoolId, ownerId: a.ownerId, type: a.type, grade: a.grade || null, theme: a.theme || null, instruction: a.instruction || '', periodo: a.periodo || periodoActual(),
-      title: (a.title + ' (copia)').slice(0, 80), content: structuredClone(a.content), createdAt: now() });
+    const origen = { grade: a.grade || null, periodo: a.periodo || periodoActual() };
+    const { grade, periodo } = { ...origen, ...destino };
+    const igual = grade === origen.grade && periodo === origen.periodo;
+    return insert('activities', { schoolId: a.schoolId, ownerId: a.ownerId, type: a.type, grade, theme: a.theme || null, instruction: a.instruction || '', periodo,
+      title: (igual ? a.title + ' (copia)' : a.title).slice(0, 80), content: structuredClone(a.content), createdAt: now() });
   },
   // Unidades que la incluyen y ya están asignadas (para advertir antes de borrar o editar).
   async assignedUnitsWith(id) {
