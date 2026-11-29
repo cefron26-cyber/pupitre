@@ -3,6 +3,7 @@
 import { quintoPack, CURSO_QUINTO, DANIELA } from './demo-quinto.js';
 import { limpiarExplicacion } from './explicacion.js';
 import { gnextPack, CURSO_GNEXT } from './demo-gnext.js';
+import { agregarDemoInicio, vistoFicticio } from './demo-inicio.js';
 
 const DB_KEY = 'plat.db.v1';
 const SESSION_KEY = 'plat.session.v1';
@@ -214,6 +215,11 @@ function load() {
     }
     cache.danielaGnextV1 = true; fixed = true;
   }
+  // DATOS FICTICIOS para probar el Inicio del docente (2026-11-29, js/demo-inicio.js). Una sola vez.
+  if (!cache.inicioFicV1) {
+    agregarDemoInicio(cache, { schoolId: SCHOOL_ID, ownerId: 'usr-doc', daysAgo });
+    cache.inicioFicV1 = true; fixed = true;
+  }
   for (const x of cache.users) if (x.role === 'student' && !x.pictures) { x.pictures = newPictures(); fixed = true; }
   if (fixed) persist();
   return cache;
@@ -242,7 +248,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // Lo que importa para repintar: todo menos el registro de eventos y la "última conexión". Si solo cambió eso,
 // no se repinta: cada pestaña registra "abrió sección" al pintar, y con dos pestañas abiertas se repintaban una a la
 // otra sin parar (la página volvía arriba y el cuarto salía del modo de mover muebles). Arreglado 2026-11-21.
-const firma = db => JSON.stringify(db, (k, v) => k === 'events' || k === 'lastSeenAt' ? undefined : v);
+const firma = db => JSON.stringify(db, (k, v) => k === 'events' || k === 'lastSeenAt' || k === 'leftAt' || k === 'demoVisto' ? undefined : v);
 addEventListener('storage', e => {
   if (e.key === DB_KEY) {
     const antes = cache ? firma(cache) : null;
@@ -298,7 +304,7 @@ export const session = {
   },
   async logout() {
     const s = await session.get();
-    if (s) await events.log(s.userId, 'leave');
+    if (s) { await events.log(s.userId, 'leave'); await users.salir(s.userId); }
     sess.removeItem(SESSION_KEY);
   },
 };
@@ -310,7 +316,11 @@ async function start(user, how = 'password') {
   return publicUser(user);
 }
 
-const publicUser = u => { const { password, ...rest } = u; return clone(rest); };
+const publicUser = u => {
+  const { password, demoVisto, ...rest } = u;
+  if (demoVisto !== undefined) rest.lastSeenAt = vistoFicticio(demoVisto);
+  return clone(rest);
+};
 
 // ---------- Dominio ----------
 export const schools = {
@@ -331,7 +341,20 @@ export const users = {
   async studentsOf(courseId) {
     return all('users').filter(u => u.role === 'student' && u.courseIds.includes(courseId)).map(publicUser);
   },
-  async touch(id) { update('users', id, { lastSeenAt: now() }); },
+  // Presencia (logic.js estaEnLinea): lastSeenAt = última señal; leftAt = cuándo cerró o salió. Con la base de datos
+  // compartida, estas dos escrituras son las que tienen que llegar al servidor.
+  async touch(id) {
+    const u = get('users', id); if (!u) return;
+    delete u.demoVisto;
+    update('users', id, { lastSeenAt: now(), leftAt: null });
+  },
+  async salir(id) {
+    const u = get('users', id); if (!u) return;
+    delete u.demoVisto;
+    const t = now();
+    update('users', id, { lastSeenAt: t, leftAt: t });
+    flush();
+  },
   // Contraseña de dibujos (la ve el docente en "Mis cursos y accesos").
   async picturesOf(courseId) { return clone(all('users').filter(u => u.role === 'student' && u.courseIds.includes(courseId)).map(u => ({ id: u.id, name: u.name, username: u.username, pictures: u.pictures || [] }))); },
   async newPictures(id) { const u = get('users', id); if (u && u.role === 'student') update('users', id, { pictures: newPictures() }); },
@@ -534,7 +557,8 @@ export const assignments = {
     const empezaron = [...new Set(all('attempts').filter(t => t.assignmentId === id).map(t => t.userId))];
     const patch = {};
     // Solo se revisa la fecha si cambia: una vencida se puede editar sin tocar su fecha.
-    if (dueAt !== undefined && (dueAt || null) !== (a.dueAt || null)) { checkDue(dueAt); patch.dueAt = dueAt || null; }
+    // Con fecha nueva vuelve a salir en Inicio cuando venza otra vez.
+    if (dueAt !== undefined && (dueAt || null) !== (a.dueAt || null)) { checkDue(dueAt); patch.dueAt = dueAt || null; patch.revisadaAt = null; }
     if (showAnswers !== undefined) patch.showAnswers = showAnswers !== false;
     if (forceSerious !== undefined && !!forceSerious !== !!a.forceSerious) {
       if (empezaron.length) throw new Error('Ya hay estudiantes que empezaron: no se puede cambiar entre práctica y evaluación.');
@@ -556,6 +580,8 @@ export const assignments = {
     }
     return update('assignments', id, patch);
   },
+  // Unidad vencida que el docente ya revisó: deja de salir en el Inicio.
+  async setRevisada(id, revisada) { return update('assignments', id, { revisadaAt: revisada ? now() : null }); },
   async listForUnit(unitId) { return clone(all('assignments').filter(a => a.unitId === unitId)); },
   async get(id) { return clone(get('assignments', id)); },
   async listForActivity(activityId) { return clone(all('assignments').filter(a => a.activityId === activityId)); },

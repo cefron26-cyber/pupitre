@@ -146,7 +146,7 @@ async function courseData(course, ownerId) {
 
 const COURSE_COLORS = ['#1f3a68', '#ff6b4a', '#0f8a7e', '#b4458f', '#c98a00', '#2f5aa8'];
 // Color fijo por curso según su sección (A siempre azul tinta, B coral…), no según su posición en la lista.
-const courseColor = c => { const s = (c.section || c.name.split(' ').pop() || 'A').toUpperCase(); const k = s.length === 1 && s >= 'A' && s <= 'Z' ? s.charCodeAt(0) - 65 : [...s].reduce((t, ch) => t + ch.charCodeAt(0), 0); return COURSE_COLORS[k % COURSE_COLORS.length]; };
+export const courseColor = c => { const s = (c.section || c.name.split(' ').pop() || 'A').toUpperCase(); const k = s.length === 1 && s >= 'A' && s <= 'Z' ? s.charCodeAt(0) - 65 : [...s].reduce((t, ch) => t + ch.charCodeAt(0), 0); return COURSE_COLORS[k % COURSE_COLORS.length]; };
 
 export async function home(root, { user }) {
   const crs = (await courses.list()).sort((a, b) => (a.grade || 99) - (b.grade || 99) || a.name.localeCompare(b.name));

@@ -162,6 +162,23 @@ export function reviewQuestions(doneAttempts, max = 8, rnd = Math.random) {
 }
 export const UNIT_BONUS_XP = 20;
 
+// ---------- Inicio del docente ----------
+// En línea: dio señal en los últimos 2 minutos y no ha cerrado ni salido después de esa señal.
+export const EN_LINEA_MS = 2 * 60_000;
+export const estaEnLinea = (u, ahora = Date.now()) => !!u.lastSeenAt && ahora - new Date(u.lastSeenAt) < EN_LINEA_MS
+  && !(u.leftAt && u.leftAt >= u.lastSeenAt);
+// Días del calendario desde esa fecha hasta hoy (0 = hoy; null = nunca).
+export function diasDesde(iso, ahora = Date.now()) {
+  if (!iso) return null;
+  const dia = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  return Math.max(0, Math.round((dia(ahora) - dia(iso)) / 864e5));
+}
+// Un tema se debe reforzar si el salón acierta menos de `pct` %, lo hicieron al menos `min` y alguien lo hizo en los
+// últimos `dias` días (los temas viejos no se acumulan).
+export const REFUERZO = { pct: 60, min: 5, dias: 30 };
+// El tema es el nombre de la actividad sin el "U4 · " del comienzo.
+export const temaDe = titulo => String(titulo || '').replace(/^U\d+(?: y U\d+)? · /, '');
+
 // Secciones de la unidad (como las lecciones de EVOLVE / Cambridge One). Si el docente no elige, se deduce del tipo.
 export const FASES = ['Vocabulario', 'Gramática', 'Lectura y escucha', 'Repaso', 'Evaluación'];
 const FASE_TIPO = { matching: 'Vocabulario', memory: 'Vocabulario', wordsearch: 'Vocabulario', crossword: 'Vocabulario', hangman: 'Vocabulario', classify: 'Vocabulario', anagram: 'Vocabulario', diagram: 'Vocabulario', random: 'Repaso',

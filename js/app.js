@@ -14,6 +14,7 @@ import { assign, results } from './views/assign.js';
 import { unitsList, unitEditor } from './views/units.js';
 import { unitStart, unitWizard } from './views/unit-wizard.js';
 import { present } from './views/present.js';
+import { inicio } from './views/inicio.js';
 import { imprimir } from './views/imprimir.js';
 import { DEFAULT_PREFS, backgroundVars, fijarDesbloqueo } from './rewards.js';
 import { mundoHTML } from './mundo.js';
@@ -24,9 +25,10 @@ import { vigilarCambios, hayCambios, puedeSalir } from './salir.js';
 
 const app = document.getElementById('app');
 
-// Docente: 5 secciones. "Crear" está en el encabezado; Actividades y Unidades viven en el panel de la Biblioteca.
+// Docente: 6 secciones. "Crear" está en el encabezado; Actividades y Unidades viven en el panel de la Biblioteca.
 const TEACHER_NAV = [
-  { key: 'home', label: 'Mis cursos', href: '#/t/home', icon: icons.home },
+  { key: 'inicio', label: 'Inicio', href: '#/t/inicio', icon: icons.home },
+  { key: 'home', label: 'Mis cursos', href: '#/t/home', icon: icons.book },
   { key: 'library', label: 'Biblioteca', href: '#/t/activities', icon: icons.folder },
   { key: 'games', label: 'Juegos', href: '#/t/juegos', icon: icons.game },
   { key: 'assign', label: 'Asignaciones', href: '#/t/assign', icon: icons.send },
@@ -45,6 +47,7 @@ const STUDENT_NAV = [
 
 // Rutas: patrón → [rol, sección activa, vista]
 const routes = [
+  ['/t/inicio', 'teacher', 'inicio', inicio],
   ['/t/home', 'teacher', 'home', teacher.home],
   ['/t/course/:id', 'teacher', 'home', teacher.course],
   ['/t/create', 'teacher', 'library', teacher.chooseType],
@@ -106,7 +109,7 @@ addEventListener('plat-refresh', () => router());
 addEventListener('plat-external', e => {
   if (e.detail === 'session') return router();
   const path = location.hash.slice(1).split('?')[0];
-  if (/^\/(s\/play|t\/present|t\/new|t\/edit|t\/units\/(new|manual|ayuda|edit))/.test(path)) return;
+  if (/^\/(s\/play|t\/inicio|t\/present|t\/new|t\/edit|t\/units\/(new|manual|ayuda|edit))/.test(path)) return;
   router();
 });
 
@@ -125,7 +128,7 @@ async function router() {
   currentUser = await users.get(s.userId);
   fijarDesbloqueo(currentUser);
   fijarRopaEmotes(currentUser.role === 'student' ? { ...DEFAULT_PREFS, ...(currentUser.prefs || {}) }.ropa : {});
-  const home = currentUser.role === 'teacher' ? '#/t/home' : '#/s/tasks';
+  const home = currentUser.role === 'teacher' ? '#/t/inicio' : '#/s/tasks';
   const m = match(path);
   if (!m || m.role !== currentUser.role) return go(home);
 
@@ -222,7 +225,7 @@ function navigate(hash) {
 }
 
 function onLogin(user) {
-  navigate(user.role === 'teacher' ? '#/t/home' : '#/s/tasks');
+  navigate(user.role === 'teacher' ? '#/t/inicio' : '#/s/tasks');
 }
 
 // Presencia: actualizar "última conexión" cada 30 s si la pestaña está visible y hubo interacción reciente.
@@ -231,7 +234,11 @@ let lastAct = Date.now();
 setInterval(() => {
   if (currentUser && document.visibilityState === 'visible' && Date.now() - lastAct < 120_000) users.touch(currentUser.id);
 }, 30_000);
-addEventListener('pagehide', () => { if (currentUser) users.touch(currentUser.id); });
+addEventListener('pagehide', () => { if (currentUser) users.salir(currentUser.id); });
+// Al abrir o recargar con la sesión puesta (o volver con Atrás), vuelve a contar como conectado.
+const volver = () => session.get().then(s => { if (s) users.touch(s.userId); });
+addEventListener('pageshow', volver);
+volver();
 
 // Cerrar los menús desplegables (Crear, usuario, "Más") al tocar fuera o con Escape.
 document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
