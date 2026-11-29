@@ -1989,10 +1989,3 @@ dialog.af-dlg{width:calc(100% - 32px); max-width:520px; max-height:calc(100dvh -
   .al-cabeza .btn{font-size:13px; padding:0 10px}
   .al-cabeza h1{font-size:24px}
 }
-
-/* Mis cursos: resumen de quién entró hoy y unidades vencidas */
-.resumen{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:var(--sp-4); margin-bottom:var(--sp-4)}
-.resumen h2{margin:0 0 8px; font-size:16px}
-.resumen-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
-.resumen-list li{display:flex; flex-direction:column}
-.resumen-list a{color:var(--ink); text-decoration:none}

@@ -154,22 +154,9 @@ export async function home(root, { user }) {
   for (const c of crs) datos.push({ c, ...(await courseData(c, user.id)) });
   const grados = [...new Set(crs.map(c => c.grade || 0))];
   const sueltos = await users.withoutCourse();
-  // Panel de arriba: quién entró hoy a la plataforma y qué unidades ya vencieron sin que todos las entreguen.
-  const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
-  const entraron = datos.flatMap(x => x.est.filter(e => e.s.lastSeenAt && new Date(e.s.lastSeenAt) >= hoy0).map(e => ({ s: e.s, c: x.c })))
-    .sort((x, y) => new Date(y.s.lastSeenAt) - new Date(x.s.lastSeenAt));
-  const totalEst = datos.reduce((t, x) => t + x.students.length, 0);
-  const unidadesVencidas = datos.flatMap(x => x.items.filter(i => i.late && i.d.isUnit).map(i => ({ ...i, c: x.c }))).sort((x, y) => x.due - y.due);
-  const resumen = crs.length ? `<div class="resumen">
-      <section class="card"><h2>Entraron hoy <span class="muted small">· ${entraron.length} de ${totalEst}</span></h2>
-        ${entraron.length ? `<ul class="resumen-list">${entraron.slice(0, 8).map(e => `<li><b>${esc(e.s.name)}</b><span class="small muted">${esc(e.c.name)} · ${fmtAgo(e.s.lastSeenAt).toLowerCase()}</span></li>`).join('')}</ul>${entraron.length > 8 ? `<p class="small muted">y ${entraron.length - 8} más</p>` : ''}` : '<p class="small muted">Nadie ha entrado hoy.</p>'}</section>
-      <section class="card"><h2>Unidades vencidas <span class="muted small">· ${unidadesVencidas.length}</span></h2>
-        ${unidadesVencidas.length ? `<ul class="resumen-list">${unidadesVencidas.slice(0, 8).map(i => `<li><a href="#/t/results?a=${i.a.id}"><b>${esc(i.d.title)}</b></a><span class="small muted">${esc(i.c.name)} · venció ${fmtDate(i.a.dueAt, false)} · faltan ${i.total - i.n}</span></li>`).join('')}</ul>` : '<p class="small muted">No hay unidades vencidas con pendientes.</p>'}</section>
-    </div>` : '';
   const atencion = datos.flatMap(x => x.items.filter(i => i.soon || i.late).map(i => ({ ...i, c: x.c })));
   root.innerHTML = `<div class="page-head"><div><h1>Mis cursos</h1><p class="muted">${crs.length} curso${crs.length === 1 ? '' : 's'}</p></div>
       <button class="btn" type="button" id="newCourse">${icons.plus} Nuevo curso</button></div>
-    ${resumen}
     ${atencion.length ? `<div class="attn" aria-label="Pide atención">${atencion.slice(0, 4).map(i => `<a class="attn-item ${i.late ? 'bad' : ''}" href="#/t/results?a=${i.a.id}">
       <b>${esc(i.d.title)}</b><span>${esc(i.c.name)} · ${i.late ? `venció ${fmtDate(i.a.dueAt, false)}` : `vence ${fmtDate(i.a.dueAt)}`} · faltan ${i.total - i.n}</span></a>`).join('')}</div>` : ''}
     ${sueltos.length && crs.length ? `<div class="card sueltos"><h2>Estudiantes sin curso <span class="muted small">· ${sueltos.length}</span></h2>
