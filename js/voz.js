@@ -1,8 +1,11 @@
-// Reproductor de voces (Audio y Dictado). Con servidor propio: voces neuronales de Microsoft (MP3 de /api/voz).
-// Sin servidor (GitHub Pages): voces del navegador, una distinta por personaje (mujer, hombre, niña, acento
-// británico, abuelos…), con tono y velocidad propios para que los diálogos se distingan.
+// Reproductor de voces (Audio, Dictado y ejemplos de la explicación). Orden (2026-11-28):
+//   1. Frases ya grabadas en audio/ (voces de Microsoft, servidas como archivos: funciona en GitHub Pages).
+//      Las graba herramientas/audio/pregrabar.mjs; audio/indice.json lista cuáles hay.
+//   2. Servidor propio: voces de Microsoft al momento (MP3 de /api/voz).
+//   3. Voces del navegador: la mejor que tenga el equipo, una distinta por personaje (mujer, hombre, niña, acento
+//      británico, abuelos…), con tono y velocidad propios para que los diálogos se distingan.
 import { stopSpeaking, ttsAvailable } from './ui.js';
-import { VOCES, VOZ_DEFECTO, esVoz } from './voces.mjs';
+import { VOCES, VOZ_DEFECTO, esVoz, fraseVoz, velocidadValida } from './voces.mjs';
 
 export { VOCES, VOZ_DEFECTO };
 
@@ -12,16 +15,44 @@ export function vozMicrosoft() {
   return estado;
 }
 
+// ---------- Frases grabadas (audio/) ----------
+const CARPETA = new URL('../audio/', import.meta.url);
+let indice;
+const grabadas = () => (indice ??= fetch(new URL('indice.json', CARPETA)).then(r => (r.ok ? r.json() : [])).then(a => new Set(a)).catch(() => new Set()));
+// Mismo nombre que le da el servidor (sha1 de la clave, 20 letras). crypto.subtle solo existe en https y localhost.
+async function idFrase(seg, velocidad) {
+  const h = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(fraseVoz(seg, velocidad).clave));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+}
+// Silencio MP3 en el mismo formato de las grabaciones (MPEG-2 Layer III 24 kHz 48 kbps mono, 24 ms por trama),
+// igual que lo une el servidor: 350 ms entre frases de la misma voz, 500 ms al cambiar de voz.
+const TRAMA = new Uint8Array(144); TRAMA.set([0xff, 0xf3, 0x64, 0xc4]);
+const silencio = ms => Array(Math.max(1, Math.round(ms / 24))).fill(TRAMA);
+async function desdeGrabadas(segs, velocidad) {
+  if (!globalThis.crypto?.subtle) return null;
+  const hay = await grabadas();
+  if (!hay.size) return null;
+  const ids = await Promise.all(segs.map(s => idFrase(s, velocidad)));
+  if (!ids.every(id => hay.has(id))) return null;
+  const mp3 = await Promise.all(ids.map(id => fetch(new URL(id + '.mp3', CARPETA)).then(r => { if (!r.ok) throw new Error('falta ' + id); return r.blob(); })));
+  const partes = [];
+  mp3.forEach((b, i) => { if (i) partes.push(...silencio(segs[i].voz === segs[i - 1].voz ? 350 : 500)); partes.push(b); });
+  return URL.createObjectURL(new Blob(partes, { type: 'audio/mpeg' }));
+}
+
 const audios = new Map(); // clave → Promise<objectURL>
 const claveDe = (segs, vel) => JSON.stringify([vel, segs.map(s => [s.voz, s.texto])]);
 
 // segmentos [{ texto, voz }] → Promise<url> (lanza Error si no se pudo)
 export function prepararVoz(segmentos, velocidad = 1) {
   const segs = segmentos.filter(s => s.texto?.trim()).map(s => ({ texto: s.texto.trim(), voz: esVoz(s.voz) ? s.voz : VOZ_DEFECTO }));
+  velocidad = velocidadValida(velocidad);
   const k = claveDe(segs, velocidad);
   if (!audios.has(k)) {
     const p = (async () => {
       if (!segs.length) throw new Error('No hay texto para leer.');
+      const url = await desdeGrabadas(segs, velocidad).catch(() => null);
+      if (url) return url;
       if (!(await vozMicrosoft())) throw new Error('sin-voz');
       const r = await fetch('/api/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segmentos: segs, velocidad }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo preparar la voz.');
@@ -80,23 +111,35 @@ const FEM = /female|woman|jenny|aria|ava|emma|michelle|ana\b|libby|sonia|maisie|
 const MAS = /\bmale|\bman\b|guy|andrew|brian|ryan|christopher|eric|thomas|david|mark|daniel|alex|fred|george|james|aaron|arthur|gordon|oliver|rishi|tom\b|matthew|joey|justin|roger|steffan|william|liam/i;
 const generoDe = v => (MAS.test(v.name) && !/female/i.test(v.name) ? 'm' : FEM.test(v.name) ? 'f' : '?');
 
+// Calidad de una voz del navegador (2026-11-28): las neuronales en línea de Edge ("… Online (Natural)") suenan casi
+// como las grabadas; luego las de Google (Chrome) y las mejoradas de Apple; al final las locales (robóticas).
+// Las de novedad de macOS (Bells, Zarvox…) nunca.
+const RARAS = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i;
+const calidad = v => (/natural|neural/i.test(v.name) ? 4 : /online/i.test(v.name) ? 3 : /google/i.test(v.name) ? 3 : /premium|enhanced|mejorad/i.test(v.name) ? 2 : !v.localService ? 1 : 0);
+
 function vocesIngles() {
-  const v = speechSynthesis.getVoices().filter(x => /^en[-_]/i.test(x.lang) || x.lang === 'en');
-  // Primero las naturales/en línea (suenan mejor), luego las locales.
-  return v.sort((a, b) => /natural|online|enhanced|premium/i.test(b.name) - /natural|online|enhanced|premium/i.test(a.name));
+  return speechSynthesis.getVoices().filter(x => (/^en[-_]/i.test(x.lang) || x.lang === 'en') && !RARAS.test(x.name));
 }
 
-// Elige la voz del navegador y su tono para una voz del catálogo. Si el dispositivo no tiene una voz de ese
-// género, se usa cualquiera en inglés y el tono hace la diferencia (más grave para hombres).
+// Elige la voz del navegador y su tono para una voz del catálogo. Puntaje: mismo género (lo que más se nota) >
+// calidad > acento. Entre las empatadas, n reparte voces distintas (mujer, mujer2, mujer3). Si el equipo no tiene
+// una voz de ese género, el tono hace la diferencia (más grave para hombres). Las voces neuronales casi no
+// aceptan cambios de tono: ahí solo se ajusta un poco, para que no suenen raras.
 export function vozNavegador(id) {
   const [gen, acento, tono, vel, n] = PERFIL[id] || PERFIL.mujer;
   const todas = vocesIngles();
-  const deAcento = todas.filter(x => new RegExp(`en[-_]${acento}`, 'i').test(x.lang));
-  const pool = deAcento.length ? deAcento : todas;
-  const mismas = pool.filter(x => generoDe(x) === gen).length ? pool.filter(x => generoDe(x) === gen) : todas.filter(x => generoDe(x) === gen);
-  const voice = mismas.length ? mismas[n % mismas.length] : (pool.find(x => /en[-_]US/i.test(x.lang)) || pool[0] || null);
-  const ajusteTono = !mismas.length && gen === 'm' ? -0.35 : 0; // sin voz masculina: más grave
-  return { voice, pitch: Math.max(0.1, Math.min(2, tono + ajusteTono)), rate: vel, lang: voice?.lang || (acento === 'GB' ? 'en-GB' : 'en-US') };
+  // Niña y niño: si el equipo tiene una voz infantil (Ana, Maisie de Microsoft), esa (como en las grabadas).
+  const nene = id.startsWith('nin') ? x => (/\b(ana|maisie)\b/i.test(x.name) ? 12 : 0) : () => 0;
+  const puntos = x => (generoDe(x) === gen ? 10 : generoDe(x) === '?' ? 3 : 0) + calidad(x) * 2 + (new RegExp(`en[-_]${acento}`, 'i').test(x.lang) ? 1 : 0) + nene(x);
+  const orden = todas.map(x => [x, puntos(x)]).sort((a, b) => b[1] - a[1]);
+  const mejor = orden[0]?.[1];
+  const empatadas = orden.filter(([, p]) => p >= mejor - 1).map(([x]) => x);
+  const voice = empatadas.length ? empatadas[n % empatadas.length] : null;
+  const delGenero = voice && generoDe(voice) === gen;
+  const ajusteTono = !delGenero && gen === 'm' ? -0.35 : 0; // sin voz masculina: más grave
+  const neuronal = voice && calidad(voice) >= 3;
+  const t = neuronal ? 1 + (tono - 1) * 0.5 : tono;
+  return { voice, pitch: Math.max(0.1, Math.min(2, t + ajusteTono)), rate: vel, lang: voice?.lang || (acento === 'GB' ? 'en-GB' : 'en-US') };
 }
 
 let turno = 0;

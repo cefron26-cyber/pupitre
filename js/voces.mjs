@@ -29,6 +29,17 @@ export const VOZ_DEFECTO = 'mujer';
 export const VOCES_VARIADAS = ['mujer', 'hombre', 'nina', 'nino', 'mujer_uk', 'hombre_uk'];
 export const esVoz = id => Object.hasOwn(VOCES, id);
 
+// Nombre de la grabación de una frase (lo comparten servidor/voz.mjs y js/voz.js): sha1 de este texto, 20 letras.
+// Así el navegador encuentra la frase ya grabada en audio/ (GitHub Pages) sin preguntarle al servidor.
+export const velocidadValida = v => Math.max(0.5, Math.min(1.3, Number(v) || 1));
+const pct = n => `${n >= 0 ? '+' : ''}${Math.round(n)}%`;
+export function fraseVoz(seg, velocidad = 1) {
+  const v = VOCES[esVoz(seg.voz) ? seg.voz : VOZ_DEFECTO];
+  const texto = String(seg.texto ?? '').trim().replace(/\s+/g, ' ');
+  const rate = pct(Math.max(-50, Math.min(50, (velocidadValida(velocidad) - 1) * 100 + v.vel)));
+  return { texto, voz: v.voz, pitch: v.tono, rate, clave: `v3|${v.voz}|${v.tono}|${rate}|${texto}` };
+}
+
 // Familias: voces que sirven para cada tipo de personaje, en orden de preferencia.
 const FAMILIAS = {
   nina: ['nina', 'nina_uk'],
