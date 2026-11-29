@@ -11,7 +11,7 @@ import { getLang } from '../i18n.js';
 import { UNIT_THEME } from '../temas.js';
 import { mostrarRacha, prepararChip } from '../racha-fuego.js';
 import { tieneExplicacion, montarExplicacion, videoHTML, youtube } from '../explicacion.js';
-import { progressOf, activityIdsOf, xpFor, STATUS, UNIT_BONUS_XP, statusLabel, UNIT_MAX_TRIES, points, starsOf, contentHash, reviewQuestions, REVIEW_XP, RETOS, faseDe, rangoDe, siguienteRango } from '../logic.js';
+import { progressOf, activityIdsOf, xpFor, STATUS, UNIT_BONUS_XP, statusLabel, UNIT_MAX_TRIES, points, starsOf, contentHash, reviewQuestions, REVIEW_XP, RETOS, faseDe, rangoDe, siguienteRango, timerOf } from '../logic.js';
 
 // Estrellas 0-3 según el puntaje 0-100 (solo motivación).
 const starsHTML = p => { const n = starsOf(p); return `<span class="stars" aria-label="${n} de 3 estrellas">${[0, 1, 2].map(i => `<span class="${i < n ? '' : 'off'}">★</span>`).join('')}</span>`; };
@@ -551,8 +551,9 @@ export async function play(root, { user, params, query }) {
   if (attempt?.state === 'inprogress' && attempt.progress && attempt.contentVersion && attempt.contentVersion !== ver) changed = true;
   if (!attempt || attempt.state === 'done' || changed) attempt = await attempts.start(a.id, user.id, act.id, ver);
   // Cuenta regresiva con hora fija de fin: cambiar de pestaña o cerrar la página no detiene el reloj.
-  if (a.timer?.mode === 'down' && !attempt.deadlineAt) {
-    const deadlineAt = Date.now() + Math.max(0, a.timer.minutes * 60 - (attempt.clockSec || 0)) * 1000;
+  const reloj = timerOf(a, user.id);
+  if (reloj?.mode === 'down' && !attempt.deadlineAt) {
+    const deadlineAt = Date.now() + Math.max(0, reloj.minutes * 60 - (attempt.clockSec || 0)) * 1000;
     attempt = await attempts.setMeta(attempt.id, { deadlineAt });
   }
   const resuming = !!attempt.progress;
@@ -564,7 +565,7 @@ export async function play(root, { user, params, query }) {
   const avisos = [
     a.dueAt && new Date(a.dueAt) < new Date() && !item.best ? `Esta misión está atrasada (era para el ${fmtDate(a.dueAt)}). Quedará como entregada tarde.` : '',
     changed ? 'Tu docente cambió esta actividad, así que empieza de nuevo.' : '',
-    a.timer?.mode === 'down' && !resuming ? `Tienes ${a.timer.minutes} min. El reloj sigue aunque salgas.` : '',
+    reloj?.mode === 'down' && !resuming ? `Tienes ${reloj.minutes} min. El reloj sigue aunque salgas.` : '',
   ].filter(Boolean);
   root.innerHTML = `<h1 class="sr-only">${esc(act.title)}${r.unit ? ` · ${esc(r.unit.title)}, actividad ${pos} de ${r.acts.length}` : ''}</h1>
     ${avisos.length ? `<div class="juego-aviso" role="status"><span>${avisos.map(esc).join(' ')}</span><button type="button" class="icon-btn" aria-label="Cerrar aviso">×</button></div>` : ''}
@@ -589,8 +590,8 @@ export async function play(root, { user, params, query }) {
     encabezado: { titulo: act.title, detalle: [r.unit ? `${r.unit.title} · ${pos} de ${r.acts.length}` : templates[act.type].label, a.showAnswers === false ? 'Evaluación' : '', maxT !== Infinity ? `Intento ${item.tries + 1} de ${maxT}` : ''].filter(Boolean).join(' · ') },
     // El reloj lo decide el docente al asignar; el estudiante no lo puede quitar.
     clock: {
-      mode: a.timer?.mode === 'down' ? 'down' : a.timer?.mode === 'up' ? 'up' : 'none',
-      limitSec: (a.timer?.minutes || 0) * 60, deadlineAt: attempt.deadlineAt || null,
+      mode: reloj?.mode === 'down' ? 'down' : reloj?.mode === 'up' ? 'up' : 'none',
+      limitSec: (reloj?.minutes || 0) * 60, deadlineAt: attempt.deadlineAt || null,
       hiddenCount: attempt.hiddenCount || 0, onHidden: n => attempts.setMeta(attempt.id, { hiddenCount: n }),
     },
     async onFinish(res) {

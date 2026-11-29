@@ -1,8 +1,8 @@
-// Docente: Asignar (actividad o unidad) y Resultados.
-import { activities, units, assignments, attempts, courses } from '../storage.js';
-import { esc, el, $, toast, confirmDialog, fmtDate, fmtAgo, fmtDuration, grade, icons } from '../ui.js';
+// Docente: entrada de Asignaciones y la vista Resultados.
+import { activities, assignments, attempts, courses } from '../storage.js';
+import { esc, el, $, toast, fmtDate, fmtAgo, fmtDuration } from '../ui.js';
 import { templates } from '../templates/index.js';
-import { statusLabel, gradeLabel, UNIT_MAX_TRIES, bestAttempt, points, FASES, faseDe } from '../logic.js';
+import { statusLabel, UNIT_MAX_TRIES, bestAttempt, points, FASES, faseDe } from '../logic.js';
 // Íconos de datos con significado fijo en toda la plataforma (como Cambridge One): completado, promedio, meta, fecha.
 export const DATO = {
   hecho: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1b6e3a"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -11,146 +11,14 @@ export const DATO = {
   fecha: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#5a6478" stroke-width="2"/><path d="M12 7v5l3.5 2" stroke="#5a6478" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 };
 import { describe, courseProgress, missedQuestions } from './teacher.js';
+import { listaAsignaciones } from './assign-lista.js';
+import { nuevaAsignacion } from './assign-nueva.js';
 
 // ---------- Asignar ----------
-// Primero el grado, luego el curso (de ese grado) y una actividad o unidad ya clasificada en ese grado.
-// No se puede asignar una de 5° a sexto. El reloj (cronómetro o cuenta regresiva) lo decide solo el docente.
-export async function assign(root, { user, query }) {
-  const acts = await activities.list(user.id);
-  const uns = (await units.list(user.id)).filter(u => u.activityIds.length);
-  const crs = await courses.list();
-  const grades = await courses.grades();
-  let kind = query.unit ? 'unit' : 'activity';
-  const actQ = query.activity || query.act;
-  const pre = query.unit ? uns.find(u => u.id === query.unit) : actQ ? acts.find(a => a.id === actQ) : null;
-  // Desde la página de un curso se llega con ?course=: ese curso queda elegido.
-  const preCourse = crs.find(c => c.id === query.course);
-  let gradeSel = preCourse?.grade || pre?.grade || grades[0] || null;
-  let courseId = preCourse?.id || null;
-  let timerMode = 'none';
-  // Lo que el docente ya llenó se conserva al cambiar grado, curso o tipo.
-  let picked = pre?.id || null, dueVal = '', minutes = 5, serious = false, focusSel = null, tries = '', showAns = true, revisar = null; // null = aún no lo tocó: se propone lo que dice la actividad
-  const draw = async () => {
-    const asgs = await assignments.listAll(user.id);
-    const gCourses = crs.filter(c => c.grade === gradeSel);
-    if (!gCourses.some(c => c.id === courseId)) courseId = gCourses[0]?.id || null;
-    const course = crs.find(c => c.id === courseId);
-    const pool = kind === 'unit' ? uns : acts;
-    const fit = pool.filter(x => x.grade === gradeSel);
-    const noGrade = pool.filter(x => !x.grade).length;
-    const options = fit.map(x => kind === 'unit'
-      ? `<option value="${x.id}" ${picked === x.id ? 'selected' : ''}>${esc(x.title)} · ${x.activityIds.length} actividades</option>`
-      : `<option value="${x.id}" ${picked === x.id ? 'selected' : ''}>${esc(x.title)} · ${templates[x.type].label}</option>`);
-    const wrongPre = pre && !pre.grade;
-    // ¿Lo elegido tiene Ordenar? Entonces el docente decide cómo se revisa (verde al ordenar o con «Comprobar»).
-    const elegido = fit.find(x => x.id === picked) || fit[0];
-    const conOrdenar = !!elegido && (kind === 'unit' ? elegido.activityIds.some(id => acts.find(x => x.id === id)?.type === 'reorder') : elegido.type === 'reorder');
-    const revisarSel = revisar || (kind === 'activity' && elegido?.content?.alFinal ? 'final' : 'auto');
-    root.innerHTML = `<div class="page-head"><div><h1>Asignaciones</h1><p class="muted">Elige el grado y el curso, y envíale una actividad o una unidad de ese grado.</p></div></div>
-      <form class="card" id="f" novalidate>
-        <div class="row" style="align-items:flex-start">
-          <div class="field grow"><label for="grd">Grado</label>
-            <select id="grd">${grades.map(g => `<option value="${g}" ${g === gradeSel ? 'selected' : ''}>${gradeLabel(g)}</option>`).join('')}</select></div>
-          <div class="field grow"><label for="crs">Curso</label>
-            <select id="crs">${gCourses.map(c => `<option value="${c.id}" ${c.id === courseId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
-        </div>
-        <label>¿Qué quieres asignar?</label>
-        <div class="seg" role="radiogroup" aria-label="Qué asignar">
-          <button type="button" class="seg-btn ${kind === 'activity' ? 'active' : ''}" data-k="activity" role="radio" aria-checked="${kind === 'activity'}">${icons.quiz} Una actividad</button>
-          <button type="button" class="seg-btn ${kind === 'unit' ? 'active' : ''}" data-k="unit" role="radio" aria-checked="${kind === 'unit'}">${icons.unit} Una unidad</button>
-        </div>
-        ${wrongPre ? `<div class="feedback bad"><span>"${esc(pre.title)}" aún no tiene grado. Elígelo en ${kind === 'unit' ? '<a href="#/t/units">Unidades</a>' : '<a href="#/t/activities?grade=none">Mis actividades</a>'} para poder asignarla.</span></div>` : ''}
-        ${options.length && course ? `
-        <div class="field"><label for="what">${kind === 'unit' ? 'Unidad' : 'Actividad'} de ${gradeLabel(gradeSel)}</label>
-          <select id="what">${options.join('')}</select></div>
-        <div class="field"><label for="due">Fecha límite <span class="muted">(opcional)</span></label>
-          <input id="due" type="datetime-local" value="${esc(dueVal)}">
-          <p class="hint">Después de la fecha la pueden hacer igual, pero queda marcada como atrasada.</p></div>
-        <div class="row" style="align-items:flex-start">
-          <div class="field grow"><label for="tmode">Reloj${kind === 'unit' ? ' (en cada actividad)' : ''}</label>
-            <select id="tmode">
-              <option value="none" ${timerMode === 'none' ? 'selected' : ''}>Sin reloj</option>
-              <option value="up" ${timerMode === 'up' ? 'selected' : ''}>Cronómetro: ven cuánto tiempo llevan</option>
-              <option value="down" ${timerMode === 'down' ? 'selected' : ''}>Cuenta regresiva: tiempo límite</option></select>
-            <p class="hint">El estudiante solo ve el reloj que elijas; no lo puede quitar.</p></div>
-          <div class="field" id="tminWrap" ${timerMode === 'down' ? '' : 'hidden'} style="max-width:160px"><label for="tmin">Minutos</label>
-            <input id="tmin" type="number" min="1" max="120" step="1" value="${esc(minutes)}"></div>
-        </div>
-        ${kind === 'unit' ? `<p class="hint" style="margin-top:0">En una unidad cada actividad tiene ${UNIT_MAX_TRIES} intentos y cuenta el mejor.</p>` : `
-        <div class="field" style="max-width:260px"><label for="tries">Intentos</label>
-          <select id="tries">${[['', 'Ilimitados'], ['1', '1 intento'], ['2', '2 intentos'], ['3', '3 intentos']].map(([v, l]) => `<option value="${v}" ${String(tries) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-          <p class="hint">Cuenta el mejor intento.</p></div>`}
-        ${conOrdenar ? `<div class="field" style="max-width:520px"><label for="revisar">${kind === 'unit' ? 'Ordenar palabras (en esta unidad)' : 'Ordenar palabras'}</label>
-          <select id="revisar">
-            <option value="auto" ${revisarSel === 'auto' ? 'selected' : ''}>Las palabras se ponen verdes al quedar en su lugar</option>
-            <option value="final" ${revisarSel === 'final' ? 'selected' : ''}>Se revisa solo al presionar «Comprobar»</option></select></div>` : ''}
-        <label class="check"><input type="checkbox" id="showAns" ${showAns ? 'checked' : ''}> Mostrar si acertó y la respuesta correcta (después de cada pregunta y al terminar)</label>
-        <label class="check"><input type="checkbox" id="serious" ${serious ? 'checked' : ''}> Es una evaluación: los estudiantes la hacen en modo serio, sin animaciones</label>
-        <div class="row end"><button class="btn" type="submit">Asignar a ${esc(course.name)}</button></div>`
-        : !course ? `<p class="muted">No hay cursos de ${gradeLabel(gradeSel)}.</p>`
-        : `<p class="muted">No tienes ${kind === 'unit' ? 'unidades' : 'actividades'} de ${gradeLabel(gradeSel)}.
-            Clasifícalas en <a href="${kind === 'unit' ? '#/t/units' : '#/t/activities'}">${kind === 'unit' ? 'Unidades' : 'Mis actividades'}</a> eligiendo su grado.</p>`}
-        ${noGrade ? `<p class="small muted">${noGrade} ${kind === 'unit' ? 'unidad(es)' : 'actividad(es)'} sin grado no aparecen aquí: elige su grado en la lista de ${kind === 'unit' ? 'Unidades' : 'Mis actividades'}.</p>` : ''}
-      </form>
-      <div class="card"><h2>Asignaciones</h2><div class="list" id="list"></div></div>`;
-    $('#grd', root).onchange = e => { gradeSel = Number(e.target.value); focusSel = '#grd'; draw(); };
-    const crsSel = $('#crs', root);
-    if (crsSel) crsSel.onchange = e => { courseId = e.target.value; focusSel = '#crs'; draw(); };
-    root.querySelectorAll('.seg-btn').forEach(b => { b.onclick = () => { kind = b.dataset.k; focusSel = `.seg-btn[data-k="${kind}"]`; draw(); }; });
-    if (focusSel) { $(focusSel, root)?.focus(); focusSel = null; }
-    if (options.length && course) {
-      const due = $('#due', root), tmode = $('#tmode', root), tmin = $('#tmin', root);
-      due.oninput = () => { dueVal = due.value; };
-      tmin.oninput = () => { minutes = tmin.value; };
-      // Al marcarla como evaluación se proponen 1 intento y respuestas ocultas (se pueden cambiar).
-      $('#serious', root).onchange = e => {
-        serious = e.target.checked;
-        if (serious) { showAns = false; $('#showAns', root).checked = false; if (kind === 'activity') { tries = '1'; $('#tries', root).value = '1'; } }
-      };
-      $('#showAns', root).onchange = e => { showAns = e.target.checked; };
-      if ($('#tries', root)) $('#tries', root).onchange = e => { tries = e.target.value; };
-      $('#what', root).onchange = e => { picked = e.target.value; revisar = null; focusSel = '#what'; draw(); };
-      if ($('#revisar', root)) $('#revisar', root).onchange = e => { revisar = e.target.value; };
-      tmode.onchange = () => { timerMode = tmode.value; $('#tminWrap', root).hidden = timerMode !== 'down'; };
-      due.min = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-      $('#f', root).onsubmit = async e => {
-        e.preventDefault();
-        const id = $('#what', root).value;
-        const dueAt = due.value ? new Date(due.value).toISOString() : null;
-        const minutes = Math.round(Number(tmin.value));
-        if (tmode.value === 'down' && !(minutes >= 1 && minutes <= 120)) { tmin.classList.add('invalid'); toast('Escribe los minutos (de 1 a 120).', 'err'); return; }
-        const timer = tmode.value === 'none' ? null : { mode: tmode.value, minutes: tmode.value === 'down' ? minutes : null };
-        const exists = asgs.find(a => (kind === 'unit' ? a.unitId : a.activityId) === id && a.courseId === courseId);
-        if (exists && !(await confirmDialog('Ya está asignada a ese curso. ¿Asignarla otra vez?', 'Asignar'))) return;
-        try {
-          await assignments.create({ [kind === 'unit' ? 'unitId' : 'activityId']: id, courseId, dueAt, timer, forceSerious: $('#serious', root).checked, ownerId: user.id,
-            maxTries: kind === 'unit' ? null : Number($('#tries', root).value) || null, showAnswers: $('#showAns', root).checked,
-            revisar: conOrdenar ? $('#revisar', root).value : null });
-        } catch (err) { toast(err.message, 'err'); return; }
-        toast(kind === 'unit' ? 'Unidad asignada' : 'Actividad asignada');
-        dueVal = ''; serious = false; tries = ''; showAns = true; revisar = null;
-        draw();
-      };
-    }
-    const box = $('#list', root);
-    if (!asgs.length) { box.innerHTML = '<p class="muted">Aún no hay asignaciones.</p>'; return; }
-    for (const a of asgs) {
-      const d = await describe(a);
-      const c = crs.find(x => x.id === a.courseId);
-      const row = el(`<div class="item" style="box-shadow:none;border:1px solid var(--line)">
-        <div class="type-icon ${d.isUnit ? 'unit' : ''}">${d.icon}</div>
-        <div class="info"><p class="title">${esc(d.title)}</p>
-          <div class="meta">${esc(d.kind)} · ${esc(c?.name)} · ${a.dueAt ? 'Entrega ' + fmtDate(a.dueAt) : 'Sin fecha límite'}${a.forceSerious ? ' · Modo serio' : ''}${a.maxTries ? ` · ${a.maxTries} intento${a.maxTries === 1 ? '' : 's'}` : ''}${a.showAnswers === false ? ' · Respuestas ocultas' : ''}${a.revisar === 'final' ? ' · Ordenar con «Comprobar»' : ''}${a.timer?.mode === 'down' ? ` · Tiempo límite ${a.timer.minutes} min` : a.timer?.mode === 'up' ? ' · Con cronómetro' : ''} · asignada ${fmtDate(a.createdAt, false)}</div></div>
-        <div class="row"><a class="btn ghost sm" href="#/t/results?a=${a.id}">Resultados</a>
-          <button class="btn danger sm" type="button">Quitar</button></div></div>`);
-      row.querySelector('button').onclick = async () => {
-        if (!(await confirmDialog('¿Quitar esta asignación? Se borrarán sus resultados.', 'Quitar', true))) return;
-        await assignments.remove(a.id); toast('Asignación quitada'); draw();
-      };
-      box.append(row);
-    }
-  };
-  await draw();
+// La lista (assign-lista.js) o, si el enlace trae algo que asignar, "Nueva asignación" (assign-nueva.js).
+export function assign(root, ctx) {
+  const q = ctx.query;
+  return ['nueva', 'course', 'activity', 'act', 'unit'].some(k => q[k]) ? nuevaAsignacion(root, ctx) : listaAsignaciones(root, ctx);
 }
 
 // ---------- Resultados ----------
@@ -158,7 +26,7 @@ export async function results(root, { user, query }) {
   const asgs = await assignments.listAll(user.id);
   const crs = await courses.list();
   if (!asgs.length) {
-    root.innerHTML = `<div class="page-head"><h1>Resultados</h1></div><div class="card empty">Aún no hay asignaciones. <a href="#/t/assign">Asignar una actividad o unidad</a></div>`;
+    root.innerHTML = `<div class="page-head"><h1>Resultados</h1></div><div class="card empty">Aún no hay asignaciones. <a href="#/t/assign?nueva=1">Asignar una actividad o unidad</a></div>`;
     return;
   }
   const opts = [];

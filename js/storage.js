@@ -379,6 +379,7 @@ export const users = {
     const u = get('users', id); if (!u || u.role !== 'student') return;
     remove('attempts', t => t.userId === id);
     for (const c of ['xpLedger', 'chests', 'userRewards', 'compras', 'events']) remove(c, r => r.userId === id);
+    for (const a of all('assignments')) if (a.relojDe) delete a.relojDe[id];
     // La ropa y la decoración se ganan: vuelven a las de inicio (sin prefs.ropa/cuarto se usan las por defecto).
     const { ropa, cuarto, posCuarto, espejoCuarto, sobreCuarto, avatar, ...prefs } = u.prefs || {};
     update('users', id, { prefs });
@@ -510,6 +511,11 @@ export const units = {
   },
 };
 
+// No se asigna con una fecha límite que ya pasó.
+function checkDue(dueAt) {
+  if (dueAt && !(new Date(dueAt) > new Date())) throw new Error('La fecha límite ya pasó. Elige una fecha futura.');
+}
+
 export const assignments = {
   // Se asigna una actividad (activityId) o una unidad (unitId).
   async create({ activityId = null, unitId = null, courseId, dueAt, forceSerious = false, timer = null, ownerId = null, maxTries = null, showAnswers = true, revisar = null }) {
@@ -517,8 +523,38 @@ export const assignments = {
     const item = activityId ? get('activities', activityId) : get('units', unitId);
     const course = get('courses', courseId);
     if (!item || !course || !item.grade || item.grade !== course.grade) throw new Error('Solo puedes asignar actividades del mismo grado del curso.');
+    checkDue(dueAt);
     return insert('assignments', { schoolId: SCHOOL_ID, ownerId: ownerId || item.ownerId, activityId, unitId, courseId, dueAt: dueAt || null, forceSerious: !!forceSerious, timer,
       maxTries: unitId ? null : (maxTries || null), showAnswers: showAnswers !== false, revisar: revisar || null, createdAt: now() });
+  },
+  // Editar sin perder resultados. Si alguien ya empezó: práctica o evaluación y "Ordenar" quedan fijos, los intentos
+  // solo aumentan y el reloj nuevo vale solo para quienes no han empezado (los demás quedan en relojDe).
+  async update(id, { dueAt, showAnswers, timer, maxTries, forceSerious, revisar } = {}) {
+    const a = get('assignments', id); if (!a) return null;
+    const empezaron = [...new Set(all('attempts').filter(t => t.assignmentId === id).map(t => t.userId))];
+    const patch = {};
+    // Solo se revisa la fecha si cambia: una vencida se puede editar sin tocar su fecha.
+    if (dueAt !== undefined && (dueAt || null) !== (a.dueAt || null)) { checkDue(dueAt); patch.dueAt = dueAt || null; }
+    if (showAnswers !== undefined) patch.showAnswers = showAnswers !== false;
+    if (forceSerious !== undefined && !!forceSerious !== !!a.forceSerious) {
+      if (empezaron.length) throw new Error('Ya hay estudiantes que empezaron: no se puede cambiar entre práctica y evaluación.');
+      patch.forceSerious = !!forceSerious;
+    }
+    if (revisar !== undefined && (revisar || null) !== (a.revisar || null)) {
+      if (empezaron.length) throw new Error('Ya hay estudiantes que empezaron: no se puede cambiar cómo se revisa Ordenar.');
+      patch.revisar = revisar || null;
+    }
+    if (!a.unitId && maxTries !== undefined && (maxTries || null) !== (a.maxTries || null)) {
+      if (empezaron.length && (maxTries || Infinity) < (a.maxTries || Infinity)) throw new Error('Ya hay estudiantes que empezaron: los intentos solo se pueden aumentar.');
+      patch.maxTries = maxTries || null;
+    }
+    const clock = t => t ? `${t.mode}:${t.minutes || ''}` : '';
+    if (timer !== undefined && clock(timer) !== clock(a.timer)) {
+      const relojDe = empezaron.length ? { ...(a.relojDe || {}) } : null;
+      for (const u of empezaron) if (!(u in relojDe)) relojDe[u] = a.timer || null;
+      Object.assign(patch, { timer: timer || null, relojDe });
+    }
+    return update('assignments', id, patch);
   },
   async listForUnit(unitId) { return clone(all('assignments').filter(a => a.unitId === unitId)); },
   async get(id) { return clone(get('assignments', id)); },

@@ -18,6 +18,15 @@ export const sameGrade = (item, course) => !!item?.grade && item.grade === cours
 export const UNIT_MAX_TRIES = 2;
 export const points = (score, max) => max ? Math.round((score / max) * 100) : 0;
 
+// ---------- Asignaciones del docente ----------
+// "¿Cómo la hacen?": cada modo propone sus opciones (el docente las puede cambiar en "Más opciones").
+export const MODOS = {
+  practica: { forceSerious: false, maxTries: null, showAnswers: true },
+  evaluacion: { forceSerious: true, maxTries: 1, showAnswers: false },
+};
+// Reloj de UN estudiante: si el docente cambió el reloj cuando ya había empezado, conserva el que tenía.
+export const timerOf = (assignment, userId) => assignment.relojDe && userId in assignment.relojDe ? assignment.relojDe[userId] : assignment.timer;
+
 // list = intentos de UN estudiante en UNA actividad de una asignación
 export function statusOf(assignment, list) {
   if (list.some(t => t.state === 'done')) return 'done';
