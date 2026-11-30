@@ -4,15 +4,36 @@
 //   2. Servidor propio: voces de Microsoft al momento (MP3 de /api/voz).
 //   3. Voces del navegador: la mejor que tenga el equipo, una distinta por personaje (mujer, hombre, niña, acento
 //      británico, abuelos…), con tono y velocidad propios para que los diálogos se distingan.
-import { stopSpeaking, ttsAvailable } from './ui.js';
+import { stopSpeaking, ttsAvailable, toast } from './ui.js';
 import { VOCES, VOZ_DEFECTO, esVoz, fraseVoz, velocidadValida } from './voces.mjs';
 
 export { VOCES, VOZ_DEFECTO };
 
 let estado;
 export function vozMicrosoft() {
-  estado ??= fetch('/api/ia/estado', { cache: 'no-store' }).then(r => (r.ok ? r.json() : {})).then(j => !!j.voz).catch(() => false);
+  estado ??= fetch('/api/ia/estado', { cache: 'no-store' }).then(r => (r.ok ? r.json() : {})).then(j => {
+    // En el PC del docente el servidor genera con su catálogo (Qwen): los selectores muestran esos nombres.
+    for (const [id, nombre] of Object.entries(j.vozQwen?.nombres || {})) if (VOCES[id]) VOCES[id].nombre = nombre;
+    return !!j.voz;
+  }).catch(() => false);
   return estado;
+}
+vozMicrosoft();
+
+// Voz del servidor. Con Qwen responde 202 mientras genera (unos 15 s por frase): se vuelve a preguntar.
+async function delServidor(segmentos, velocidad) {
+  const limite = Date.now() + 20 * 60_000;
+  for (let vuelta = 0; ; vuelta++) {
+    const r = await fetch('/api/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segmentos, velocidad }) });
+    if (r.status === 202) {
+      if (!vuelta) toast('Generando la voz en tu PC. La primera vez puede tardar unos minutos.');
+      if (Date.now() > limite) throw new Error('La voz tardó demasiado.');
+      await new Promise(ok => setTimeout(ok, 2500));
+      continue;
+    }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo preparar la voz.');
+    return URL.createObjectURL(await r.blob());
+  }
 }
 
 // ---------- Frases grabadas (audio/) ----------
@@ -25,7 +46,7 @@ async function idFrase(seg, velocidad) {
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
 }
 // Silencio MP3 en el mismo formato de las grabaciones (MPEG-2 Layer III 24 kHz 48 kbps mono, 24 ms por trama),
-// igual que lo une el servidor: 350 ms entre frases de la misma voz, 500 ms al cambiar de voz.
+// igual que lo une el servidor: 500 ms entre frases de la misma voz, 700 ms al cambiar de voz.
 const TRAMA = new Uint8Array(144); TRAMA.set([0xff, 0xf3, 0x64, 0xc4]);
 const silencio = ms => Array(Math.max(1, Math.round(ms / 24))).fill(TRAMA);
 async function desdeGrabadas(segs, velocidad) {
@@ -36,7 +57,7 @@ async function desdeGrabadas(segs, velocidad) {
   if (!ids.every(id => hay.has(id))) return null;
   const mp3 = await Promise.all(ids.map(id => fetch(new URL(id + '.mp3', CARPETA)).then(r => { if (!r.ok) throw new Error('falta ' + id); return r.blob(); })));
   const partes = [];
-  mp3.forEach((b, i) => { if (i) partes.push(...silencio(segs[i].voz === segs[i - 1].voz ? 350 : 500)); partes.push(b); });
+  mp3.forEach((b, i) => { if (i) partes.push(...silencio(segs[i].voz === segs[i - 1].voz ? 500 : 700)); partes.push(b); });
   return URL.createObjectURL(new Blob(partes, { type: 'audio/mpeg' }));
 }
 
@@ -54,9 +75,7 @@ export function prepararVoz(segmentos, velocidad = 1) {
       const url = await desdeGrabadas(segs, velocidad).catch(() => null);
       if (url) return url;
       if (!(await vozMicrosoft())) throw new Error('sin-voz');
-      const r = await fetch('/api/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segmentos: segs, velocidad }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo preparar la voz.');
-      return URL.createObjectURL(await r.blob());
+      return delServidor(segs, velocidad);
     })();
     p.catch(() => audios.delete(k)); // si falla, se puede volver a intentar
     audios.set(k, p);
@@ -75,10 +94,13 @@ export function detenerVoz() {
 // onAvance(0..1) mientras suena (solo con voz de Microsoft).
 export async function reproducirVoz(segmentos, { velocidad = 1, onInicio, onAvance } = {}) {
   detenerVoz();
+  const pedido = turno;
   let url = null;
   try { url = await prepararVoz(segmentos, velocidad); } catch (e) {
     if (e.message !== 'sin-voz') console.warn('[Voz]', e.message);
   }
+  // Si mientras se preparaba se detuvo, se salió de la actividad o se pidió otra frase, ya no suena.
+  if (pedido !== turno) return { ok: true, microsoft: false };
   if (!url) {
     if (!ttsAvailable()) return { ok: false, microsoft: false };
     const ok = await hablarNavegador(segmentos, velocidad, { onInicio, onAvance });
