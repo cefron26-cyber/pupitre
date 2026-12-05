@@ -86,7 +86,7 @@ export async function retosList(root, { user }) {
   const abiertos = RETOS.filter(r => DESBLOQUEADO || level >= r.level), cerrados = RETOS.filter(r => !DESBLOQUEADO && level < r.level);
   root.innerHTML = `<div class="page-head"><div><h1>Retos</h1>
       <p class="muted">Vas en el nivel ${level}</p></div>
-      <details class="info-tip dark"><summary aria-label="Cómo funcionan los retos">i</summary><p>Los retos se abren al subir de nivel. No cuentan para la nota: dan ${RETO_XP} XP por acierto (una vez al día cada reto) y, si lo superas, un premio que no sale del cofre.</p></details></div>
+      <details class="info-tip dark"><summary aria-label="Cómo funcionan los retos">i</summary><p>Cada reto da puntos una vez al día. Si lo superas, te ganas su premio. No cuenta para la nota.</p></details></div>
     ${aviso ? `<div class="retos-aviso" role="note"><span aria-hidden="true">${icons.lock}</span><span>${aviso}</span></div>` : ''}
     <ul class="retos">${abiertos.map(card).join('')}</ul>
     ${cerrados.length ? `<h2 class="task-group">Próximos</h2><ul class="retos-locked">${cerrados.map(r => `<li><span aria-hidden="true">${icons.lock}</span><span class="rl-txt"><b>${esc(r.name)}</b><span class="small">${esc(r.desc)}</span></span><span class="badge todo">Nivel ${r.level}</span><span class="rl-prize">${rewardPreview(byId(r.reward), 32)}<span class="small">${esc(byId(r.reward).name)}</span></span></li>`).join('')}</ul>` : ''}
