@@ -32,7 +32,7 @@ const EXACT = {
   'Contrarreloj': 'Beat the clock', 'Sin errores': 'No mistakes', 'Mezcla': 'Mix', 'Maratón': 'Marathon', 'Jugar': 'Play',
   'Gánale al reloj con 60 % o más.': 'Beat the clock with 60% or more.', '8 seguidas sin fallar. Un error y se acaba.': '8 in a row. One mistake and it’s over.',
   '10 preguntas revueltas. Saca 80 % o más.': '10 mixed questions. Get 80% or more.', 'Una unidad entera de corrido. Saca 80 % o más.': 'A whole unit in one go. Get 80% or more.',
-  'Primero termina una actividad.': 'Finish an activity first.', 'Termina una actividad para jugar los retos.': 'Finish an activity to play the challenges.', '¡Nadie tiene puntos todavía!': 'No one has points yet!', 'Sé el primero en ganar puntos': 'Be the first to earn points', 'Primero termina una unidad.': 'Finish a unit first.',
+  'Primero termina una actividad.': 'Finish an activity first.', 'Cada reto da puntos una vez al día. Si lo superas, te ganas su premio. No cuenta para la nota.': 'Each challenge gives points once a day. Beat it to win its prize. It doesn’t count for your grade.', 'Cómo funcionan los retos': 'How challenges work', 'Termina una actividad para jugar los retos.': 'Finish an activity to play the challenges.', '¡Nadie tiene puntos todavía!': 'No one has points yet!', 'Sé el primero en ganar puntos': 'Be the first to earn points', 'Primero termina una unidad.': 'Finish a unit first.',
   'Hoy ya ganaste sus puntos': 'You already got its points today', 'Próximos': 'Coming up', 'Retos de tu docente': 'Your teacher’s challenges',
   'Tenis veloces': 'Speed sneakers', 'Volcán': 'Volcano', 'Corona dorada': 'Gold crown',
   // Clasificación

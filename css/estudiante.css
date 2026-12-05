@@ -344,6 +344,10 @@ a.practice-card:hover{box-shadow:0 0 0 2px var(--accent)}
    Nada puede ser más ancho que la pantalla: si algo se sale, el navegador del celular aleja toda la página. */
 html,body{overflow-x:clip}
 .retos-locked{grid-template-columns:minmax(0,1fr)}
+/* Retos (2026-12-05): la tarjeta no puede crecer con el menú de la actividad (nombres largos la sacaban de la pantalla). */
+.retos{grid-template-columns:minmax(0,1fr)}
+.reto{min-width:0}
+.reto-src{min-width:0; flex:0 1 auto; text-overflow:ellipsis}
 .retos-locked li{flex-wrap:wrap; row-gap:6px; min-width:0}
 .retos-locked li b,.retos-locked li .rl-txt .small{white-space:normal}
 .rl-txt{flex:1 1 200px}

@@ -502,7 +502,7 @@
   background:#fff; box-shadow:92px 4px 0 #fff, 100px 48px 0 #fff, 6px 58px 0 #fff, 40px 0 0 rgba(255,255,255,.7);
   animation:oro-chispas 1.6s steps(1) infinite}
 /* Destello que cruza (Diamante y Leyenda) */
-:root[data-modo="juego"] .rk-rangos li:is(.rr-5,.rr-6)::after{content:""; position:absolute; z-index:1; top:-20%; bottom:48%; left:-40%; width:30%;
+:root[data-modo="juego"] .rk-rangos li:is(.rr-5,.rr-6)::after{content:""; position:absolute; z-index:1; top:-20%; bottom:-20%; left:-40%; width:30%;
   background:linear-gradient(90deg,transparent 0 20%,rgba(255,255,255,.55) 20% 40%,rgba(255,255,255,.9) 40% 60%,rgba(255,255,255,.55) 60% 80%,transparent 80%);
   transform:skewX(-24deg); animation:oro-destello 3.2s steps(16) infinite; pointer-events:none}
 /* Leyenda: casilla oscura del color del rango, letra clara y marco dorado */
