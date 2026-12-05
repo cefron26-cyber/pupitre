@@ -1,3 +1,4 @@
+import { nubeActiva } from './nube.js';
 import { langToggleHTML } from './i18n.js';
 import { VERSION } from './version.js';
 // Utilidades de interfaz compartidas.
@@ -151,6 +152,7 @@ export const icons = {
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 22),
   reset: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', 18),
+  llave: svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>', 18),
   // Reemplazan los emojis de la vista del estudiante (2026-11-27).
   flame: svg('<path d="M12 3c.6 3.6 5.5 5.4 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.6 1.4-4.3 2.6-5.3.1 1.8 1 3 2.2 3.3-.4-3.2-.3-5.8.7-8.5z"/>', 16),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16),
@@ -207,6 +209,7 @@ export function headerHTML({ school = {}, user, nav = [], active = '', xp = null
         <details class="more ajustes-menu"><summary class="ajustes-btn" aria-label="Configuración" title="Configuración">${icons.gear}</summary>
           <div class="more-menu">
             <div class="ajustes-fila"><span>Idioma</span>${langToggleHTML()}</div>
+            ${nubeActiva() ? `<button type="button" id="codigo-progreso" title="Para pasar tu progreso a otro celular">${icons.llave}<span>Mi código de progreso</span></button>` : ''}
             <button type="button" id="reset-progress" title="Borra tus resultados para hacer las actividades otra vez">${icons.reset}<span>Reiniciar mi avance</span></button>
             <button type="button" id="logout">${icons.logout}<span>Salir</span></button>
           </div></details>`}

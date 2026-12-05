@@ -23,7 +23,7 @@ function conectarNube(root) {
   b.onclick = () => {
     const d = el(`<dialog class="ia-dialog"><form method="dialog" novalidate>
       <h2 class="ia-h">Notas de la nube</h2>
-      <p>Entra con tu cuenta de docente de Supabase para descargar las notas de todos tus estudiantes.</p>
+      <p>Entra con tu cuenta de docente de Supabase para descargar las notas de todos tus estudiantes, con su última conexión, XP y código de progreso.</p>
       <div class="field"><label for="nbCorreo">Correo</label><input id="nbCorreo" type="email" autocomplete="username" required></div>
       <div class="field"><label for="nbClave">Contraseña</label><input id="nbClave" type="password" autocomplete="current-password" required></div>
       <p class="errors" role="alert" id="nbErr" style="list-style:none;padding:0"></p>
@@ -36,13 +36,13 @@ function conectarNube(root) {
       const ok = $('#nbOk', d), err = $('#nbErr', d);
       ok.disabled = true; ok.textContent = 'Descargando…'; err.textContent = '';
       try {
-        const notas = await descargarNotas($('#nbCorreo', d).value.trim(), $('#nbClave', d).value);
+        const datos = await descargarNotas($('#nbCorreo', d).value.trim(), $('#nbClave', d).value);
         const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(notas, null, 2)], { type: 'application/json' }));
-        link.download = `notas-${new Date().toISOString().slice(0, 10)}.json`;
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
+        link.download = `pupitre-notas-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.append(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        d.close(); toast(`${notas.length} notas descargadas`);
+        d.close(); toast(`${datos.notas.length} notas y ${datos.progreso.length} estudiantes descargados`);
       } catch (x) { err.textContent = x.message || 'No se pudo descargar.'; ok.disabled = false; ok.textContent = 'Descargar'; }
     };
     d.showModal();

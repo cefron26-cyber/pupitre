@@ -22,6 +22,7 @@ import { fijarRopaEmotes, cebolloMini } from './cebollo.js';
 import { configurarClave, claveIA } from './ia.js';
 import { panelCrearHTML, conectarMenuCrear } from './menu-crear.js';
 import { vigilarCambios, hayCambios, puedeSalir } from './salir.js';
+import { recuperarProgreso } from './nube.js';
 
 const app = document.getElementById('app');
 
@@ -114,6 +115,40 @@ addEventListener('plat-external', e => {
 });
 
 let currentUser = null;
+
+// Código de progreso (js/nube.js): el estudiante ve su código y, en un celular nuevo, trae su progreso con él.
+async function dialogoProgreso(user) {
+  const codigo = await users.codigoProgreso(user.id);
+  const d = document.createElement('dialog');
+  d.className = 'ia-dialog';
+  d.innerHTML = `<form method="dialog" novalidate>
+    <h2 class="ia-h">Mi código de progreso</h2>
+    <p>Con este código recuperas tu Cebollo, tu ropa, tus monedas, tu racha y tus puntos en otro celular. Guárdalo bien.</p>
+    <p class="codigo-progreso" style="font:700 26px/1.2 monospace;letter-spacing:3px;text-align:center;margin:8px 0 16px">${codigo}</p>
+    <div class="field"><label for="cpOtro">¿Vienes de otro celular? Escribe el código de allá</label>
+      <input id="cpOtro" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej. K7M4QAPX2R"></div>
+    <p class="errors" role="alert" id="cpErr" style="list-style:none;padding:0"></p>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" value="no" formnovalidate>Cerrar</button><button class="btn" id="cpOk" value="ok">Recuperar</button></div>
+  </form>`;
+  document.body.append(d);
+  d.addEventListener('close', () => d.remove());
+  $('#cpOk', d).onclick = async e => {
+    e.preventDefault();
+    const otro = $('#cpOtro', d).value.trim().toUpperCase(), err = $('#cpErr', d), ok = $('#cpOk', d);
+    if (!otro) return void (err.textContent = 'Escribe el código de tu otro celular.');
+    if (otro === codigo) return void (err.textContent = 'Ese es el código de este celular.');
+    ok.disabled = true; err.textContent = '';
+    try {
+      const fila = await recuperarProgreso(otro);
+      if (!fila) throw new Error('No encontramos ese código. Revísalo letra por letra.');
+      d.close();
+      if (!(await confirmDialog(`Se reemplazará lo de este celular por el progreso de ${fila.nombre || 'ese código'} (${fila.xp || 0} XP).`, 'Recuperar'))) return;
+      await users.restaurarProgreso(user.id, fila);
+      toast('¡Listo! Recuperaste tu progreso.'); router();
+    } catch (x) { err.textContent = x.message || 'No se pudo recuperar.'; ok.disabled = false; }
+  };
+  d.showModal();
+}
 let cleanup = null;
 
 async function router() {
@@ -172,6 +207,12 @@ async function router() {
     if (await confirmDialog('Se borrarán tus resultados, XP, cofres y colección para que puedas hacer todas las actividades otra vez.', 'Reiniciar', true)) {
       await users.resetProgress(currentUser.id); toast('Listo: puedes hacer las actividades de nuevo.'); router();
     }
+  };
+  const cp = $('#codigo-progreso');
+  if (cp) cp.onclick = async () => {
+    cp.closest('details')?.removeAttribute('open');
+    if (!(await puedeSalir())) return;
+    await dialogoProgreso(currentUser);
   };
   const ik = $('#ia-clave');
   if (ik) ik.onclick = async () => {

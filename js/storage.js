@@ -4,7 +4,7 @@ import { quintoPack, CURSO_QUINTO, DANIELA } from './demo-quinto.js';
 import { limpiarExplicacion } from './explicacion.js';
 import { gnextPack, CURSO_GNEXT } from './demo-gnext.js';
 import { agregarDemoInicio, vistoFicticio } from './demo-inicio.js';
-import { enviarNota } from './nube.js';
+import { enviarNota, programarProgreso } from './nube.js';
 
 const DB_KEY = 'plat.db.v1';
 const SESSION_KEY = 'plat.session.v1';
@@ -318,7 +318,7 @@ async function start(user, how = 'password') {
 }
 
 const publicUser = u => {
-  const { password, demoVisto, ...rest } = u;
+  const { password, demoVisto, secreto, ...rest } = u;
   if (demoVisto !== undefined) rest.lastSeenAt = vistoFicticio(demoVisto);
   return clone(rest);
 };
@@ -347,7 +347,10 @@ export const users = {
   async touch(id) {
     const u = get('users', id); if (!u) return;
     delete u.demoVisto;
+    const antes = u.lastSeenAt ? dayOf(new Date(u.lastSeenAt)) : null;
     update('users', id, { lastSeenAt: now(), leftAt: null });
+    // La nube guarda solo el DÍA de la última conexión (no "en línea"): un envío al día como mucho.
+    if (antes !== today()) progresoALaNube(id);
   },
   async salir(id) {
     const u = get('users', id); if (!u) return;
@@ -360,7 +363,7 @@ export const users = {
   async picturesOf(courseId) { return clone(all('users').filter(u => u.role === 'student' && u.courseIds.includes(courseId)).map(u => ({ id: u.id, name: u.name, username: u.username, pictures: u.pictures || [] }))); },
   async newPictures(id) { const u = get('users', id); if (u && u.role === 'student') update('users', id, { pictures: newPictures() }); },
   // Preferencias del estudiante: modo ('juego'|'serio'), fondo y avatar equipados.
-  async setPrefs(id, patch) { const u = get('users', id); if (u) update('users', id, { prefs: { ...(u.prefs || {}), ...patch } }); },
+  async setPrefs(id, patch) { const u = get('users', id); if (u) { update('users', id, { prefs: { ...(u.prefs || {}), ...patch } }); progresoALaNube(id); } },
 
   // ---------- Gestión de estudiantes (2026-11-19) ----------
   // Usuario a partir del nombre ("Laura Gómez" → "laura.gomez"), único en el colegio. Contraseña: 4 cifras.
@@ -408,6 +411,32 @@ export const users = {
     const { ropa, cuarto, posCuarto, espejoCuarto, sobreCuarto, avatar, ...prefs } = u.prefs || {};
     update('users', id, { prefs });
     flush();
+    progresoALaNube(id);
+  },
+  // Código secreto del progreso en la nube (lo ve el estudiante para pasar su progreso a otro celular).
+  async codigoProgreso(id) { const u = get('users', id); return u?.role === 'student' ? secretoDe(u) : null; },
+  // Otro celular: reemplaza el progreso de este estudiante por el que guardó la nube (fila de recuperar_progreso).
+  // Desde entonces este teléfono sigue escribiendo en esa misma fila (nubeId + secreto).
+  async restaurarProgreso(id, fila) {
+    const u = get('users', id); if (!u || u.role !== 'student' || !fila?.secreto) return false;
+    const d = fila.datos || {};
+    for (const c of ['xpLedger', 'chests', 'userRewards', 'compras']) remove(c, r => r.userId === id);
+    // XP: lo de semanas anteriores con fecha vieja y lo de esta semana con fecha de hoy (así la Clasificación semanal cuadra).
+    const semana = fila.semana === lunesLocal() ? Math.min(fila.xp_semana || 0, fila.xp || 0) : 0;
+    if ((fila.xp || 0) - semana > 0) insert('xpLedger', { userId: id, amount: fila.xp - semana, source: 'restaurado', at: '2000-01-01T00:00:00.000Z' });
+    if (semana > 0) insert('xpLedger', { userId: id, amount: semana, source: 'restaurado', at: now() });
+    for (const [rewardId, source, hito] of d.premios || []) insert('userRewards', { userId: id, rewardId, at: now(), source: source || 'restaurado', ...(hito ? { hito } : {}) });
+    for (const [itemId, precio] of d.compras || []) insert('compras', { userId: id, itemId, precio: Number(precio) || 0, at: now() });
+    if (d.monedasCofres) insert('chests', { userId: id, date: 'restaurado', openedAt: now(), rewardId: null, duplicate: true, monedas: Number(d.monedasCofres) || 0, trigger: 'restaurado' });
+    // Racha: un intento mínimo por cada día activo (sin hoy, para no regalar cofres de hoy).
+    const ya = new Set(await attempts.activeDays(id)), hoy = today();
+    for (const dia of d.dias || []) if (/^\d{4}-\d{2}-\d{2}$/.test(dia) && dia !== hoy && !ya.has(dia))
+      insert('attempts', { assignmentId: null, activityId: null, userId: id, state: 'done', practice: true, restaurado: true, score: 0, maxScore: 0,
+        durationSec: 0, answers: [], startedAt: `${dia}T12:00:00`, finishedAt: new Date(`${dia}T12:00:00`).toISOString() });
+    update('users', id, { prefs: { ...(u.prefs || {}), ...(d.prefs || {}) }, nubeId: fila.estudiante_id, secreto: fila.secreto });
+    flush();
+    progresoALaNube(id);
+    return true;
   },
 };
 
@@ -644,6 +673,7 @@ export const attempts = {
     // El avance intermedio ya no hace falta: quedan las respuestas (ahorra espacio).
     const t = update('attempts', id, { state: 'done', score, maxScore, durationSec, answers, progress: null, finishedAt: now() });
     notaALaNube(t);
+    progresoALaNube(t?.userId);
     return t;
   },
 };
@@ -654,7 +684,7 @@ function notaALaNube(t) {
     const asg = t && get('assignments', t.assignmentId);
     if (!asg) return;
     const u = get('users', t.userId), c = get('courses', asg.courseId), act = get('activities', actOf(t));
-    // Recortes y topes iguales a los de supabase/notas.sql: una fila rechazada frenaría la cola entera.
+    // Recortes y topes iguales a los de supabase/pupitre.sql: una fila rechazada frenaría la cola entera.
     const txt = (v, n) => v == null ? null : String(v).slice(0, n);
     const max = Math.max(0, Number(t.maxScore) || 0), pts = Math.max(0, Number(t.score) || 0);
     enviarNota({
@@ -668,9 +698,41 @@ function notaALaNube(t) {
   } catch (e) { console.warn('Notas: no se pudo preparar', e); }
 }
 
+// ---------- Progreso en la nube (js/nube.js): UNA fila por estudiante con el estado actual, no el historial ----------
+const lunesLocal = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayOf(d); };
+// Código secreto: lo crea el teléfono la primera vez (10 caracteres fáciles de copiar, sin 0/O ni 1/I/L).
+function secretoDe(u) {
+  if (!u.secreto) { u.secreto = Array.from({ length: 10 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); persist(); }
+  return u.secreto;
+}
+function progresoALaNube(userId) {
+  try {
+    const u = userId && get('users', userId);
+    if (!u || u.role !== 'student') return;
+    const db = load(), mio = r => r.userId === userId;
+    const lunes = lunesLocal();
+    const xps = db.xpLedger.filter(mio);
+    const curso = u.courseIds.map(c => get('courses', c)).find(Boolean);
+    const dias = [...new Set(db.attempts.filter(t => mio(t) && t.state === 'done' && t.finishedAt).map(t => dayOf(new Date(t.finishedAt))))].sort().slice(-120);
+    programarProgreso({
+      p_id: String(u.nubeId || u.id).slice(0, 60), p_secreto: secretoDe(u), p_curso: curso?.code || null, p_nombre: String(u.name || '').slice(0, 100),
+      p_xp: Math.max(0, Math.round(xps.reduce((s, x) => s + x.amount, 0))),
+      p_xp_semana: Math.max(0, Math.round(xps.filter(x => x.at && dayOf(new Date(x.at)) >= lunes).reduce((s, x) => s + x.amount, 0))),
+      p_semana: lunes, p_conexion: u.lastSeenAt ? dayOf(new Date(u.lastSeenAt)) : null,
+      p_datos: {
+        v: 1, prefs: u.prefs || {},
+        premios: db.userRewards.filter(mio).map(r => r.hito ? [r.rewardId, r.source, r.hito] : [r.rewardId, r.source]),
+        compras: db.compras.filter(mio).map(r => [r.itemId, r.precio]),
+        monedasCofres: db.chests.filter(mio).reduce((s, c) => s + (c.monedas || 0), 0),
+        dias,
+      },
+    });
+  } catch (e) { console.warn('Progreso: no se pudo preparar', e); }
+}
+
 export const xp = {
   async total(userId) { return all('xpLedger').filter(x => x.userId === userId).reduce((s, x) => s + x.amount, 0); },
-  async add(userId, amount, source) { return insert('xpLedger', { userId, amount, source, at: now() }); },
+  async add(userId, amount, source) { const r = insert('xpLedger', { userId, amount, source, at: now() }); progresoALaNube(userId); return r; },
   // Tabla clasificatoria: XP de cada estudiante (todo o desde una fecha ISO).
   async totals(userIds, since = null) {
     const m = Object.fromEntries(userIds.map(id => [id, 0]));
@@ -698,14 +760,18 @@ export const chests = {
   async openedToday(userId) { const d = today(); return clone(all('chests').filter(c => c.userId === userId && c.date === d)); },
   // Repetido: da monedas (2026-11-22). Los cofres de antes guardaban xp (ya sumada a la XP).
   async open(userId, { rewardId, duplicate, monedas = 0 }) {
-    return insert('chests', { userId, date: today(), openedAt: now(), rewardId, duplicate, monedas, trigger: 'activity' });
+    const r = insert('chests', { userId, date: today(), openedAt: now(), rewardId, duplicate, monedas, trigger: 'activity' });
+    progresoALaNube(userId); return r;
   },
 };
 
 // Colección: premios que el estudiante ya tiene.
 export const userRewards = {
   async list(userId) { return clone(all('userRewards').filter(r => r.userId === userId)); },
-  async add(userId, rewardId, source = 'chest', hito = null) { return insert('userRewards', { userId, rewardId, at: now(), source, ...(hito ? { hito } : {}) }); },
+  async add(userId, rewardId, source = 'chest', hito = null) {
+    const r = insert('userRewards', { userId, rewardId, at: now(), source, ...(hito ? { hito } : {}) });
+    progresoALaNube(userId); return r;
+  },
 };
 
 // Compras con monedas: decoración del cuarto y premios del cofre de rara para arriba (colección).
@@ -718,7 +784,7 @@ export const compras = {
       + all('chests').filter(c => c.userId === userId).reduce((s, c) => s + (c.monedas || 0), 0);
     return ganado - await this.gastado(userId);
   },
-  async add(userId, itemId, precio) { return insert('compras', { userId, itemId, precio, at: now() }); },
+  async add(userId, itemId, precio) { const r = insert('compras', { userId, itemId, precio, at: now() }); progresoALaNube(userId); return r; },
 };
 
 export const events = {

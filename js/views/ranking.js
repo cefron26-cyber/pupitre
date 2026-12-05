@@ -1,6 +1,7 @@
 // Tabla clasificatoria del estudiante (2026-11-21): compañeros de su curso ordenados por XP, de esta semana o de siempre.
 // Solo nombre corto, avatar, rango y XP: nunca notas.
-import { users, xp } from '../storage.js';
+import { users, xp, courses } from '../storage.js';
+import { nubeActiva, clasificacionNube } from '../nube.js';
 import { DEFAULT_PREFS } from '../rewards.js';
 import { cebolloMini } from '../cebollo.js';
 import { esc, insignia } from '../ui.js';
@@ -21,8 +22,24 @@ export async function ranking(root, { user, query }) {
   const vistos = new Map();
   for (const c of user.courseIds) for (const s of await users.studentsOf(c)) vistos.set(s.id, s);
   if (!vistos.has(user.id)) vistos.set(user.id, user);
-  const ids = [...vistos.keys()];
+  let ids = [...vistos.keys()];
   const [total, semana] = await Promise.all([xp.totals(ids), xp.totals(ids, lunes())]);
+  // Con la nube: los compañeros vienen de Supabase (cada teléfono solo conoce a su dueño). Si falla, queda lo local.
+  if (nubeActiva()) {
+    const miNube = user.nubeId || user.id, lunesDia = lunes().slice(0, 10), lunesLocal = (() => { const d = new Date(lunes()); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    for (const c of user.courseIds) {
+      const code = (await courses.get(c))?.code; if (!code) continue;
+      try {
+        for (const f of await clasificacionNube(code)) {
+          if (f.estudiante_id === miNube || vistos.has(f.estudiante_id)) continue;
+          vistos.set(f.estudiante_id, { id: f.estudiante_id, name: f.nombre || '—', prefs: f.ropa ? { ropa: f.ropa } : {} });
+          total[f.estudiante_id] = f.xp || 0;
+          semana[f.estudiante_id] = f.semana === lunesLocal || f.semana === lunesDia ? f.xp_semana || 0 : 0;
+        }
+      } catch {}
+    }
+    ids = [...vistos.keys()];
+  }
   const puntos = periodo === 'total' ? total : semana;
   const filas = ids.map(id => {
     const u = vistos.get(id), lv = levelOf(total[id]).level;
