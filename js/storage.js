@@ -4,6 +4,7 @@ import { quintoPack, CURSO_QUINTO, DANIELA } from './demo-quinto.js';
 import { limpiarExplicacion } from './explicacion.js';
 import { gnextPack, CURSO_GNEXT } from './demo-gnext.js';
 import { agregarDemoInicio, vistoFicticio } from './demo-inicio.js';
+import { enviarNota } from './nube.js';
 
 const DB_KEY = 'plat.db.v1';
 const SESSION_KEY = 'plat.session.v1';
@@ -641,9 +642,31 @@ export const attempts = {
   },
   async finish(id, { score, maxScore, durationSec, answers }) {
     // El avance intermedio ya no hace falta: quedan las respuestas (ahorra espacio).
-    return update('attempts', id, { state: 'done', score, maxScore, durationSec, answers, progress: null, finishedAt: now() });
+    const t = update('attempts', id, { state: 'done', score, maxScore, durationSec, answers, progress: null, finishedAt: now() });
+    notaALaNube(t);
+    return t;
   },
 };
+
+// Solo las actividades de una asignación (no repasos ni retos) van a la nube (js/nube.js), con lo justo para la planilla.
+function notaALaNube(t) {
+  try {
+    const asg = t && get('assignments', t.assignmentId);
+    if (!asg) return;
+    const u = get('users', t.userId), c = get('courses', asg.courseId), act = get('activities', actOf(t));
+    // Recortes y topes iguales a los de supabase/notas.sql: una fila rechazada frenaría la cola entera.
+    const txt = (v, n) => v == null ? null : String(v).slice(0, n);
+    const max = Math.max(0, Number(t.maxScore) || 0), pts = Math.max(0, Number(t.score) || 0);
+    enviarNota({
+      intento_id: txt(t.id, 60), curso: txt(c?.name, 60), codigo_curso: txt(c?.code, 12),
+      estudiante_id: txt(t.userId, 60), estudiante: txt(u?.name, 100),
+      asignacion_id: txt(asg.id, 60), actividad_id: txt(act?.id, 60), actividad: txt(act?.title, 120),
+      unidad: asg.unitId ? txt(get('units', asg.unitId)?.title, 120) : null,
+      puntaje: pts, maximo: max, porcentaje: max ? Math.min(100, Math.round(pts / max * 1000) / 10) : 0,
+      duracion_seg: Math.max(0, Math.round(Number(t.durationSec) || 0)), terminada_at: t.finishedAt,
+    });
+  } catch (e) { console.warn('Notas: no se pudo preparar', e); }
+}
 
 export const xp = {
   async total(userId) { return all('xpLedger').filter(x => x.userId === userId).reduce((s, x) => s + x.amount, 0); },

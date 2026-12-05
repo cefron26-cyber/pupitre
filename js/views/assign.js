@@ -13,6 +13,41 @@ export const DATO = {
 import { describe, courseProgress, missedQuestions } from './teacher.js';
 import { listaAsignaciones } from './assign-lista.js';
 import { nuevaAsignacion } from './assign-nueva.js';
+import { nubeActiva, descargarNotas } from '../nube.js';
+
+// ---------- Notas de la nube (js/nube.js) ----------
+// Botón "Notas de la nube": pide el correo y la contraseña del docente en Supabase y descarga todas las notas en JSON.
+const botonNube = () => nubeActiva() ? '<button class="btn ghost sm" type="button" id="nube">Notas de la nube (JSON)</button>' : '';
+function conectarNube(root) {
+  const b = $('#nube', root); if (!b) return;
+  b.onclick = () => {
+    const d = el(`<dialog class="ia-dialog"><form method="dialog" novalidate>
+      <h2 class="ia-h">Notas de la nube</h2>
+      <p>Entra con tu cuenta de docente de Supabase para descargar las notas de todos tus estudiantes.</p>
+      <div class="field"><label for="nbCorreo">Correo</label><input id="nbCorreo" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="nbClave">Contraseña</label><input id="nbClave" type="password" autocomplete="current-password" required></div>
+      <p class="errors" role="alert" id="nbErr" style="list-style:none;padding:0"></p>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" value="no" formnovalidate>Cancelar</button><button class="btn" id="nbOk" value="ok">Descargar</button></div>
+    </form></dialog>`);
+    document.body.append(d);
+    d.addEventListener('close', () => d.remove());
+    $('#nbOk', d).onclick = async e => {
+      e.preventDefault();
+      const ok = $('#nbOk', d), err = $('#nbErr', d);
+      ok.disabled = true; ok.textContent = 'Descargando…'; err.textContent = '';
+      try {
+        const notas = await descargarNotas($('#nbCorreo', d).value.trim(), $('#nbClave', d).value);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(notas, null, 2)], { type: 'application/json' }));
+        link.download = `notas-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        d.close(); toast(`${notas.length} notas descargadas`);
+      } catch (x) { err.textContent = x.message || 'No se pudo descargar.'; ok.disabled = false; ok.textContent = 'Descargar'; }
+    };
+    d.showModal();
+  };
+}
 
 // ---------- Asignar ----------
 // La lista (assign-lista.js) o, si el enlace trae algo que asignar, "Nueva asignación" (assign-nueva.js).
@@ -26,7 +61,8 @@ export async function results(root, { user, query }) {
   const asgs = await assignments.listAll(user.id);
   const crs = await courses.list();
   if (!asgs.length) {
-    root.innerHTML = `<div class="page-head"><h1>Resultados</h1></div><div class="card empty">Aún no hay asignaciones. <a href="#/t/assign?nueva=1">Asignar una actividad o unidad</a></div>`;
+    root.innerHTML = `<div class="page-head"><h1>Resultados</h1>${botonNube()}</div><div class="card empty">Aún no hay asignaciones. <a href="#/t/assign?nueva=1">Asignar una actividad o unidad</a></div>`;
+    conectarNube(root);
     return;
   }
   const opts = [];
@@ -55,7 +91,7 @@ export async function results(root, { user, query }) {
 
   root.innerHTML = `<div class="page-head"><div><h1>Resultados</h1></div>
       <details class="info-tip dark"><summary aria-label="Cómo se calcula la nota">i</summary><p>Nota sobre 10 con el mejor intento${d.isUnit ? `. En la unidad cada actividad vale de 0 a 100 (${UNIT_MAX_TRIES} intentos) y la nota es el promedio` : ''}. El tiempo es informativo. Los colores comparan con tu meta.</p></details>
-      <button class="btn ghost sm" type="button" id="csv">Exportar CSV</button></div>
+      <button class="btn ghost sm" type="button" id="csv">Exportar CSV</button>${botonNube()}</div>
     <div class="card">
       <div class="field" style="max-width:620px"><label for="sel">Asignación</label>
         <select id="sel">${opts.map(o => `<option value="${o.a.id}" ${o === sel ? 'selected' : ''}>${o.d.isUnit ? 'Unidad: ' : ''}${esc(o.d.title)} · ${esc(o.course?.name)}${o.a.dueAt ? ' · ' + fmtDate(o.a.dueAt, false) : ''}</option>`).join('')}</select></div>
@@ -161,4 +197,5 @@ export async function results(root, { user, query }) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     toast('CSV descargado');
   };
+  conectarNube(root);
 }
