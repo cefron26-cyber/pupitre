@@ -125,9 +125,11 @@ const PATTERNS = [
   [/^(?:Frase|Oración) (\d+) de (\d+)$/, 'Sentence $1 of $2'], [/^Escribe la palabra que falta$/, 'Write the missing word'],
   [/^Arrastra las palabras hasta ordenar la oración$/, 'Drag the words into the right order'],
   [/^Vence en (\d+) días$/, 'Due in $1 days'],
-  [/^Vence el (\d+) de (\w+)\.?$/, (m, d, mes) => `Due ${MESES[mes.slice(0, 3).toLowerCase()] || mes} ${d}`],
+  [/^Vence el (\d+)(?: de)? (\w+)\.?$/, (m, d, mes) => `Due ${MESES[mes.slice(0, 3).toLowerCase()] || mes} ${d}`],
   [/^Vence el (.+)$/, 'Due $1'], [/^Vence mañana, (.+)$/, 'Due tomorrow, $1'], [/^Vence hoy, (.+)$/, 'Due today, $1'],
-  [/^Venció (.+)$/, 'Was due $1'],
+  [/^Venció ayer$/, 'Was due yesterday'], [/^Venció hoy$/, 'Was due today'],
+  [/^Venció el (\d+)(?: de)? (\w+)\.?$/, (m, d, mes) => `Was due ${MESES[mes.slice(0, 3).toLowerCase()] || mes} ${d}`],
+  [/^Venció el (.+)$/, 'Was due $1'], [/^Venció (.+)$/, 'Was due $1'],
   [/^(\d+) días seguidos$/, '$1 days in a row'], [/^(\d+) seguidas$/, '$1 in a row'],
   [/^(\d+) h$/, '$1 h'],
   // Títulos de actividad: el tipo del inicio ("Crucigrama: musical instruments" → "Crossword: musical instruments") y "U6 y U7"
